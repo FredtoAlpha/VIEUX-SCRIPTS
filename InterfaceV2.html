@@ -1,0 +1,4194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Répartition Classes - Version Universelle</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SortableJS pour drag & drop -->
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+  <!-- Font Awesome pour les icônes -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js pour les graphiques -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- SheetJS pour export Excel -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- jsPDF pour export PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- html2canvas pour screenshots PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    
+    /* Variables CSS pour les couleurs */
+    :root {updateColumnStats
+      --primary: #5b21b6;
+      --primary-dark: #4c1d95;
+      --secondary: #06b6d4;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --dark: #1e293b;
+      --light: #f8fafc;
+      
+      /* Couleurs sexe adoucies */
+      --sexe-f: #ec4899;
+      --sexe-f-light: #fbcde6;
+      --sexe-m: #3b82f6;
+      --sexe-m-light: #d7e8fe;
+    }
+
+/* optionnel : léger renfort d’opacité */
+.student-card.sexe-F,
+.student-card.sexe-M { opacity:.96; }
+
+    /* Mode sombre */
+    body.dark-mode {
+      --dark: #f8fafc;
+      --light: #1e293b;
+      background-color: #0f172a;
+      color: #e2e8f0;
+    }
+
+    body.dark-mode .app-header,
+    body.dark-mode .class-column,
+    body.dark-mode .chart-container,
+    body.dark-mode .stats-panel,
+    body.dark-mode .modal-content {
+      background-color: #1e293b;
+      color: #e2e8f0;
+      border-color: #334155;
+    }
+
+    body.dark-mode .search-input,
+    body.dark-mode .form-control {
+      background-color: #334155;
+      border-color: #475569;
+      color: #e2e8f0;
+    }
+
+    body.dark-mode .droppable-zone {
+      background-color: #334155;
+    }
+
+    body.dark-mode .student-card {
+      background-color: #475569;
+      border-color: #64748b;
+    }
+
+    body.dark-mode .student-card.sexe-F {
+      background: #831843;
+      border-color: #be185d;
+    }
+
+    body.dark-mode .student-card.sexe-M {
+      background: #1e3a8a;
+      border-color: #2563eb;
+    }
+
+    body.dark-mode .student-fullname {
+      color: #f1f5f9;
+    }
+
+    body.dark-mode .badge-compact {
+      background: #451a03 !important;
+      color: #fef3c7 !important;
+      border-color: #92400e !important;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      transition: background-color 0.3s, color 0.3s;
+    }
+
+    /* Animation fade-in */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .5; }
+    }
+
+    @keyframes slideInRight {
+      from { transform: translateX(100%); }
+      to { transform: translateX(0); }
+    }
+
+    .fade-in {
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+
+    /* ========== NOUVEAU LAYOUT 3 LIGNES ========== */
+    
+    /* Carte élève ultra-compacte avec couleurs adoucies */
+    .student-card {
+      width: 100%;
+      background: white;
+      border-radius: 8px;
+      padding: 6px 10px;
+      margin-bottom: 4px;
+      border: 2px solid transparent;
+      cursor: grab;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      transform-origin: center;
+    }
+    
+    /* Zoom sur les cartes */
+    body.zoom-cards .student-card {
+      padding: 10px 14px;
+      margin-bottom: 6px;
+    }
+    
+    body.zoom-cards .card-line {
+      height: 24px !important;
+    }
+    
+    body.zoom-cards .student-fullname {
+      font-size: 0.95rem;
+    }
+    
+    body.zoom-cards .mini-badge {
+      height: 20px;
+      font-size: 11px;
+      padding: 0 8px;
+    }
+    
+    body.zoom-cards .score-pill {
+      width: 26px;
+      height: 26px;
+      font-size: 13px;
+    }
+    
+    .student-card.sexe-F {
+      background: var(--sexe-f-light);
+      border-color: #fbbdd7;
+    }
+    
+    .student-card.sexe-M {
+      background: var(--sexe-m-light);
+      border-color: #bfdbfe;
+    }
+    
+    .student-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    
+    .student-card.dragging {
+      cursor: grabbing;
+      opacity: 0.8;
+      transform: scale(1.02) rotate(1deg);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    }
+    
+    .student-card.swap-mode {
+      animation: pulse 1.5s infinite;
+      border-style: dashed;
+      border-width: 3px;
+      border-color: #fbbf24;
+    }
+    
+    .student-card.search-highlight {
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.4);
+      transform: scale(1.02);
+    }
+    
+    /* Lignes de la carte */
+    .card-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 20px;
+    }
+    
+    .card-line-1 { height: 22px; }
+    .card-line-2, .card-line-3 { height: 18px; }
+    
+    /* Ligne 1: Nom complet (NOM Prénom) */
+    .student-fullname {
+      font-size: 0.85rem;
+      font-weight: 700;
+      line-height: 1.1;
+      color: #0f172a;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+    
+    /* Ligne 2: Container pour tous les badges */
+.all-badges {
+  display: flex;
+  gap: 2px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;  /* ← CENTRÉ ! */
+  min-height: 16px;
+}
+    
+    /* Ligne 3: Source + scores */
+    .card-line-3 {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    /* Mini badges avec couleurs marquantes */
+    .mini-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: var(--badge-h, 16px);
+      padding: 0 6px;
+      border-radius: 8px;
+      font-size: calc(var(--badge-h, 16px) * 0.55);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin-left: 2px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: all 0.2s ease;
+    }
+    
+    /* ========== BADGES COMPACTS ========== */
+    .badge-compact {
+      background: #fef3c7 !important;  /* jaune très clair */
+      color: #92400e !important;       /* brun pour contraste */
+      border: 1px solid #fcd34d !important; /* bordure jaune */
+      font-weight: 800 !important;
+      box-shadow: 0 1px 2px rgba(146, 64, 14, 0.2) !important;
+    }
+    
+    /* Badges dissociation/association - TOUJOURS VISIBLES */
+    .badge-disso {
+      background: #0f172a !important;
+      color: white !important;
+    }
+    
+    .badge-asso {
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
+      border: 1px solid #94a3b8 !important;
+    }
+    
+    /* Badges LV2 avec couleurs distinctes - FORCÉ */
+    .badge-ESP { 
+      background: #dc2626 !important; 
+      color: white !important; 
+    }
+    .badge-ITA { 
+      background: #059669 !important; 
+      color: white !important; 
+    }
+    .badge-ALL { 
+      background: #2563eb !important; 
+      color: white !important; 
+    }
+    .badge-LATIN { 
+      background: #7c3aed !important; 
+      color: white !important; 
+    }
+    .badge-GRECO { 
+      background: #dc2626 !important; 
+      color: white !important; 
+    }
+    
+    /* Badges Options avec couleurs marquantes - FORCÉ */
+    .badge-CHAV { 
+      background: #7c3aed !important; 
+      color: white !important; 
+    }
+    .badge-LLCA { 
+      background: #0891b2 !important; 
+      color: white !important; 
+    }
+    .badge-EURO { 
+      background: #d97706 !important; 
+      color: white !important; 
+    }
+    .badge-BIL { 
+      background: #047857 !important; 
+      color: white !important; 
+    }
+    .badge-GREC { 
+      background: #b91c1c !important; 
+      color: white !important; 
+    }
+    
+    /* Badge mobilité plus visible */
+    .badge-mobilite {
+      background: #fbbf24 !important;
+      color: #78350f !important;
+      font-weight: 800 !important;
+    }
+    
+/* Badge DISPO carré */
+.badge-dispo {
+  background: #374151 !important;
+  color: white !important;
+  border-radius: 4px !important;
+  padding: 2px 4px !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.5px !important;
+  min-width: 28px !important;
+  text-align: center !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+}
+
+    /* Mode sombre - badges restent visibles */
+    body.dark-mode .mini-badge {
+      opacity: 0.95;
+    }
+    
+    /* Ajustement pour les petites cartes */
+    .card-sm .mini-badge {
+      padding: 0 4px;
+      margin-left: 1px;
+    }
+    
+    /* Scores en pastilles colorées */
+    .score-pill {
+      width: 22px;
+      height: 22px;
+      border-radius: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: white;
+      margin-left: 2px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+    
+    /* Couleurs des scores selon la valeur */
+    .score-pill.score-4 { 
+      background: #006400; /* Vert foncé */
+    }
+    
+    .score-pill.score-3 { 
+      background: #22c55e; /* Vert clair */
+    }
+    
+    .score-pill.score-2 { 
+      background: #fbbf24; /* Jaune */
+      color: #78350f;
+    }
+    
+    .score-pill.score-1 { 
+      background: #dc2626; /* Rouge */
+    }
+
+    /* ---------------------------  CARTES FLUIDES 3 LIGNES  --------------------------- */
+    /* 3 tailles de carte selon la largeur disponible */
+    .card-sm { 
+      --fs-name: .80rem; 
+      --badge-h: 16px; 
+      --score: 20px;
+    }
+    .card-md { 
+      --fs-name: .85rem; 
+      --badge-h: 18px; 
+      --score: 22px;
+    }
+    .card-lg { 
+      --fs-name: .90rem; 
+      --badge-h: 20px; 
+      --score: 24px;
+    }
+
+    /* Application des variables aux éléments */
+    .student-fullname { 
+      font-size: var(--fs-name, 0.85rem);
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    /* Scores avec taille adaptative */
+    .score-pill {
+      width: var(--score, 22px); 
+      height: var(--score, 22px);
+      font-size: calc(var(--score, 22px) * 0.5);
+      border-radius: 50%;
+      font-weight: 700;
+    }
+
+    /* S'assurer que les badges sont toujours visibles */
+    .all-badges {
+      display: flex !important;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    /* Mode compact : réduire encore plus les marges */
+    body.stats-open .card-line {
+      height: 16px !important;
+      margin-bottom: 1px;
+    }
+
+    body.stats-open .card-line-1 {
+      height: 18px !important;
+    }
+
+    /* Colonnes de classe modernes et compactes */
+    .class-column {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s;
+      overflow: hidden;
+      width: 100%;
+      max-width: clamp(240px, 1fr, 250px);
+    }
+    
+    .class-column:hover {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+    
+    .class-header {
+  background: linear-gradient(135deg, #5b21b6 0%, #4c1d95 100%); /* Violet ! */
+  color: white;
+  padding: 12px;
+  position: relative;
+}
+
+/* Vue simple : en-tête ultra-compact sur 1 ligne */
+body.simple-view .class-header {
+  padding: 6px 10px !important;
+}
+
+body.simple-view .class-header h2 {
+  font-size: 1rem !important;
+  margin-bottom: 0 !important;
+}
+
+body.simple-view .class-title-line {
+  margin-bottom: 0 !important;
+}
+
+/* CACHER les boutons de tri en vue simple */
+body.simple-view .sort-buttons {
+  display: none !important;
+}
+    
+    /* CORRECTION PROBLÈME 2 : En-tête sur une ligne */
+    .class-header h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    
+    .class-title-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    
+    .class-counts {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.875rem;
+    }
+    
+    .class-stats {
+      display: flex;
+      gap: 12px;
+      font-size: 0.875rem;
+      opacity: 0.9;
+      align-items: center;
+    }
+
+    /* Boutons de tri */
+    .sort-buttons {
+      display: flex;
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .sort-btn {
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-size: 0.75rem;
+      transition: all 0.2s;
+    }
+
+    .sort-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .sort-btn.active {
+      background: rgba(255, 255, 255, 0.4);
+    }
+
+    /* Zone de drop */
+    .droppable-zone {
+      min-height: 400px;
+      max-height: calc(100vh - 320px);
+      overflow-y: auto;
+      padding: 8px;
+      background: #f8fafc;
+    }
+    
+    .droppable-zone.drag-over {
+      background: #e0f2fe;
+      box-shadow: inset 0 0 0 2px #0ea5e9;
+    }
+    
+    .droppable-zone.swap-target {
+      background: #dcfce7;
+      box-shadow: inset 0 0 0 3px #22c55e;
+    }
+    
+    .droppable-zone.drop-forbidden {
+      background: #fee2e2;
+      box-shadow: inset 0 0 0 3px #dc2626;
+    }
+
+    /* Scrollbar personnalisée */
+    .droppable-zone::-webkit-scrollbar {
+      width: 4px;
+    }
+    
+    .droppable-zone::-webkit-scrollbar-track {
+      background: #e2e8f0;
+    }
+    
+    .droppable-zone::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 2px;
+    }
+
+    /* Header moderne */
+    .app-header {
+      background: white;
+      border-bottom: 1px solid #e5e7eb;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    /* Message d'erreur stylé */
+    .error-container {
+      background: linear-gradient(135deg, #fef2f2 0%, #fecaca 100%);
+      border: 2px solid #fca5a5;
+      border-radius: 12px;
+      padding: 2rem;
+      text-align: center;
+      margin: 2rem;
+    }
+
+    .error-icon {
+      font-size: 3rem;
+      color: #dc2626;
+      margin-bottom: 1rem;
+    }
+
+    .error-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #7f1d1d;
+      margin-bottom: 1rem;
+    }
+
+    .error-message {
+      color: #991b1b;
+      margin-bottom: 1.5rem;
+      line-height: 1.6;
+    }
+
+    .error-suggestions {
+      background: white;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-top: 1rem;
+      text-align: left;
+    }
+
+    .error-suggestions ul {
+      list-style-type: disc;
+      margin-left: 1.5rem;
+      color: #374151;
+    }
+
+    .error-suggestions li {
+      margin-bottom: 0.5rem;
+    }
+
+    /* Boutons modernes */
+    .btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      border: none;
+      cursor: pointer;
+    }
+    
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    .btn:active {
+      transform: translateY(0);
+    }
+    
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .btn-primary {
+  background: #5b21b6; /* Violet au lieu de var(--primary) */
+  color: white;
+}
+    
+    .btn-secondary {
+      background: #64748b;
+      color: white;
+    }
+    
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+    
+    .btn-swap {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: white;
+    }
+    
+    .btn-swap.active {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+      animation: pulse 1.5s infinite;
+    }
+    
+    .btn-admin {
+      background: #dc2626;
+      color: white;
+    }
+    
+    .btn-admin.active {
+      background: #059669;
+    }
+
+    .btn-dark-mode {
+      background: #1e293b;
+      color: white;
+    }
+
+    body.dark-mode .btn-dark-mode {
+      background: #f8fafc;
+      color: #1e293b;
+    }
+
+    /* Toast moderne */
+    .toast {
+      background: white;
+      color: #1e293b;
+      padding: 12px 20px;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-left: 4px solid;
+    }
+    
+    .toast.success { border-left-color: var(--success); }
+    .toast.error { border-left-color: var(--danger); }
+    .toast.warning { border-left-color: var(--warning); }
+    .toast.info { border-left-color: var(--primary); }
+
+    /* Loading spinner */
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid #e2e8f0;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    /* Search input */
+    .search-input {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 8px 12px;
+      width: 250px;
+      font-size: 0.875rem;
+    }
+    
+    .search-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(91, 33, 182, 0.1);
+    }
+    
+    /* Graphiques */
+    .chart-container {
+      background: white;
+      border-radius: 8px;
+      padding: 10px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      margin-bottom: 10px;
+    }
+    
+    .chart-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 8px;
+    }
+    
+    /* CORRECTION PROBLÈME 4 : Stats panel avec z-index réduit */
+    .stats-panel {
+      width: 600px;
+      max-width: 90vw;
+      z-index: 40;
+      box-shadow: -4px 0 20px rgba(0, 0, 0, 0.1);
+      animation: slideInRight 0.3s ease-out;
+      resize: horizontal;
+      overflow: auto;
+    }
+
+    .stats-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid #e5e7eb;
+      cursor: move;
+    }
+
+    .stats-panel.anchored {
+      position: relative;
+      width: 100%;
+      height: auto;
+      transform: none !important;
+      box-shadow: none;
+    }
+
+    /* Modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 800px;
+      max-height: 90vh;
+      overflow: auto;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.2);
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    .modal-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-body {
+      padding: 1.5rem;
+    }
+
+    .modal-footer {
+      padding: 1.5rem;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: flex-end;
+      gap: 1rem;
+    }
+
+    /* Formulaire */
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .form-label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      font-size: 0.875rem;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      font-size: 0.875rem;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(91, 33, 182, 0.1);
+    }
+
+    /* Table règles */
+    .rules-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .rules-table th,
+    .rules-table td {
+      padding: 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .rules-table th {
+      background: #f8fafc;
+      font-weight: 600;
+    }
+
+    /* Suggestions de swap */
+    .swap-suggestions {
+      background: #f0f9ff;
+      border: 1px solid #0ea5e9;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .swap-suggestion {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem;
+      background: white;
+      border-radius: 6px;
+      margin-bottom: 0.5rem;
+    }
+
+    .swap-suggestion:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Comparaison avant/après */
+    .comparison-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); /* fluide */
+      gap: 12px;
+      margin-top: 2rem;
+    }
+
+    .comparison-side {
+      padding: 1rem;
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+
+    .comparison-side h3 {
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+
+    /* Mode plein écran */
+    body.fullscreen-stats {
+      overflow: hidden;
+    }
+
+    body.fullscreen-stats .stats-panel {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100% !important;
+      max-width: 100% !important;
+      transform: none !important;
+      border-radius: 0;
+    }
+
+    /* Raccourcis clavier */
+    .keyboard-shortcuts {
+      position: fixed;
+      bottom: 1rem;
+      left: 1rem;
+      background: rgba(0, 0, 0, 0.8);
+      color: white;
+      padding: 1rem;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      z-index: 1000;
+      max-width: 300px;
+    }
+
+    .keyboard-shortcuts h4 {
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .shortcut-item {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.25rem;
+    }
+
+    .shortcut-key {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 0.125rem 0.375rem;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+
+    /* CORRECTION PROBLÈME 4 : Overlay non bloquant pour stats */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(2px);
+      z-index: 30;
+      pointer-events: none;
+    }
+    
+    .overlay.active {
+      pointer-events: auto;
+    }
+    /* ========== EFFET ACCORDÉON RESPONSIVE ========== */
+    /* Grille qui occupe TOUTE la largeur disponible */
+    #board {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      width: 100%;
+      padding-right: 12px;
+    }
+
+    /* Quand le panneau stats s'ouvre : compression accordéon */
+    body.stats-open #board {
+      width: calc(100% - var(--stats-width, 600px));
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    }
+
+    /* Colonnes adaptatives */
+    .class-column {
+      width: 100%;
+      min-width: 160px;
+      transition: all 0.3s ease;
+    }
+
+    /* Adaptation fine selon nombre de colonnes et taille écran */
+    @media (min-width: 1920px) {
+      #board {
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      }
+      body.stats-open #board {
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      }
+    }
+
+    @media (min-width: 2560px) {
+      #board {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      }
+      body.stats-open #board {
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      }
+    }
+
+    /* Pour 6 colonnes sur grand écran */
+    @container (min-width: 1600px) {
+      #board {
+        grid-template-columns: repeat(6, 1fr);
+      }
+    }
+
+    /* Animation fluide du panneau stats */
+    #statsPanel {
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Zone de drop adaptative */
+    .droppable-zone {
+      min-height: 400px;
+      max-height: calc(100vh - 200px);
+    }
+
+    /* Compression des cartes en mode stats */
+    body.stats-open .student-card {
+      padding: 5px 8px;
+      margin-bottom: 3px;
+    }
+
+    body.stats-open .mini-badge {
+      height: 14px;
+      font-size: 8px;
+      padding: 0 4px;
+    }
+
+    body.stats-open .score-pill {
+      width: 20px;
+      height: 20px;
+      font-size: 10px;
+    }
+
+    /* Header de colonne plus compact */
+    body.stats-open .class-header {
+      padding: 10px;
+    }
+
+    body.stats-open .class-header h2 {
+      font-size: 1.1rem;
+    }
+    .card-line-2 .all-badges {
+  .card-line-2 .all-badges {
+  justify-content: center !important;
+}
+
+/* ========== NOUVEAUX STYLES POUR STATS SUPPLÉMENTAIRES ========== */
+.stats-metric {
+  text-align: center;
+  padding: 12px;
+  background: white;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+}
+
+.metric-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.metric-label {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-top: 4px;
+}
+
+.conformity-grid {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+  font-size: 0.7rem;
+}
+
+.conformity-cell {
+  padding: 4px;
+  border-radius: 4px;
+  text-align: center;
+  font-weight: 600;
+  color: white;
+}
+
+.conformity-ok { background: #10b981; }
+.conformity-warning { background: #f59e0b; }
+.conformity-error { background: #ef4444; }
+.conformity-undefined { background: #6b7280; }
+
+.indicator-card {
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 8px;
+  border-left: 4px solid;
+}
+
+.indicator-good { border-left-color: #10b981; }
+.indicator-warning { border-left-color: #f59e0b; }
+.indicator-bad { border-left-color: #ef4444; }
+
+/* Mode sombre */
+body.dark-mode .stats-metric {
+  background: #334155;
+  border-color: #475569;
+}
+
+body.dark-mode .metric-value {
+  color: #f1f5f9;
+}
+
+body.dark-mode .indicator-card {
+  background: #334155;
+}
+
+/* Vue simplifiée - cartes ULTRA compactes */
+.simple-mode { 
+  padding: 1px 6px !important;    /* ← RÉDUIT ! */
+  margin-bottom: 0px !important;   /* ← AUCUNE MARGE ! */
+}
+
+.simple-line { 
+  height: 14px !important;         /* ← RÉDUIT À 14px ! */
+  display: flex; 
+  align-items: center; 
+}
+
+.student-simple-name {
+  font-size: 0.8rem !important;
+  line-height: 1 !important;
+  font-weight: 700 !important;
+  /* Alternative avec webkit-text-stroke */
+  -webkit-text-stroke: 1px black;
+  text-stroke: 1px black;
+}
+
+body.dark-mode .student-simple-name {
+  -webkit-text-stroke: 1px white;
+  text-stroke: 1px white;
+}
+
+/* Zone de drop MAXIMALE en mode simple */
+body.simple-view .droppable-zone {
+  min-height: calc(100vh - 140px) !important;  /* ← PRESQUE TOUT L'ÉCRAN ! */
+  max-height: calc(100vh - 140px) !important;
+  padding: 2px !important;
+  overflow-y: auto;
+}
+
+/* Masquer des éléments en mode simple */
+body.simple-view .class-stats {
+  display: none;
+}
+
+body.simple-view .class-counts {
+  font-size: 0.75rem;
+}
+
+body.simple-view .class-title-line {
+  margin-bottom: 4px;
+}
+
+/* ==== SUPPRIME (quasi) TOUTES LES MARGES BAS DE PAGE ==== */
+html, body { height: 100%; }          /* occupe 100 % du viewport */
+body       { display:flex; flex-direction:column; }
+
+main       {                          /* zone qui contient #board  */
+  flex: 1;                            /* prend toute la hauteur libre */
+  padding-bottom: 0 !important;       /* retire le petit padding Tailwind */
+}
+
+  </style>
+
+</head>
+<body class="min-h-screen bg-gray-50 font-sans text-slate-800">
+
+<!-- Header moderne avec infos complètes -->
+<header class="app-header px-6 py-3">
+  <div class="flex justify-between items-center">
+    <div class="flex items-center gap-8">
+      <!-- Logo et titre -->
+      <div>
+        <h1 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+          <i class="fas fa-graduation-cap text-purple-700"></i>
+          Répartition des Classes - <span id="niveau-detected" class="text-purple-600"></span>
+        </h1>
+      </div>
+      
+      <!-- Recherche -->
+      <div class="relative">
+        <input id="search" type="text" placeholder="Rechercher un élève..." class="search-input">
+        <i class="fas fa-search absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+      </div>
+    </div>
+    
+    <!-- Actions -->
+    <div class="flex items-center gap-3">
+      <button id="btnSimpleView" class="btn btn-secondary">
+  <i class="fas fa-th-list"></i> Vue simple
+</button>
+      <button id="btnRefresh" class="btn btn-secondary">
+        <i class="fas fa-sync"></i> Actualiser
+      </button>
+      
+      <button id="btnUndo" class="btn btn-secondary" disabled>
+        <i class="fas fa-undo"></i> Annuler
+      </button>
+      
+      <button id="btnRedo" class="btn btn-secondary" disabled>
+        <i class="fas fa-redo"></i> Refaire
+      </button>
+      
+      <button id="btnSwap" class="btn btn-swap">
+        <i class="fas fa-exchange-alt"></i> Mode Swap
+      </button>
+      
+      <button id="btnSuggestSwaps" class="btn btn-secondary">
+        <i class="fas fa-magic"></i> Suggestions
+      </button>
+      
+      <button id="btnStats" class="btn btn-primary">
+        <i class="fas fa-chart-bar"></i> Statistiques
+      </button>
+      
+      <button id="btnExport" class="btn btn-secondary">
+        <i class="fas fa-download"></i> Export
+      </button>
+      
+      <button id="btnSave" class="btn btn-success">
+        <i class="fas fa-save"></i> Sauvegarder
+      </button>
+      
+      <button id="btnEditRules" class="btn btn-secondary">
+        <i class="fas fa-edit"></i> Règles
+      </button>
+      
+      <button id="btnAdmin" class="btn btn-admin">
+        <i class="fas fa-unlock-alt"></i> Admin
+      </button>
+      
+      <button id="btnDarkMode" class="btn btn-dark-mode">
+        <i class="fas fa-moon"></i>
+      </button>
+      
+      <button id="btnZoom" class="btn btn-secondary">
+        <i class="fas fa-search-plus"></i>
+      </button>
+      
+      <button id="btnHelp" class="btn btn-secondary">
+        <i class="fas fa-keyboard"></i>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- Zone principale -->
+<main class="px-4 pt-4" style="overflow-x: hidden;">
+  <div id="board">
+    <!-- Les colonnes seront générées ici OU message d'erreur -->
+  </div>
+</main>
+
+<!-- Panel Stats avec graphiques amélioré -->
+<aside id="statsPanel" class="fixed inset-y-0 right-0 stats-panel bg-white shadow-xl transform translate-x-full transition-transform duration-300">
+  <div class="h-full flex flex-col">
+    <div class="stats-panel-header">
+      <h2 class="font-bold text-lg">Statistiques</h2>
+      <div class="flex gap-2">
+        <button id="btnFullscreen" class="btn btn-secondary btn-sm">
+          <i class="fas fa-expand"></i>
+        </button>
+        <button id="btnAnchor" class="btn btn-secondary btn-sm">
+          <i class="fas fa-thumbtack"></i>
+        </button>
+        <button id="closeStats" class="text-gray-400 hover:text-gray-600">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+    </div>
+    <div id="statsContent" class="flex-1 overflow-y-auto p-4">
+      <!-- Les graphiques seront générés ici -->
+    </div>
+  </div>
+</aside>
+
+<!-- Modal édition des règles -->
+<div id="rulesModal" class="modal hidden">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 class="text-xl font-bold">Édition des règles de répartition</h2>
+      <button onclick="closeRulesModal()" class="text-gray-400 hover:text-gray-600">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div id="rulesContainer">
+        <!-- Formulaires de règles générés dynamiquement -->
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeRulesModal()" class="btn btn-secondary">Annuler</button>
+      <button onclick="saveRules()" class="btn btn-primary">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal export -->
+<div id="exportModal" class="modal hidden">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 class="text-xl font-bold">Options d'export</h2>
+      <button onclick="closeExportModal()" class="text-gray-400 hover:text-gray-600">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="space-y-4">
+        <button onclick="exportExcel()" class="btn btn-primary w-full">
+          <i class="fas fa-file-excel"></i> Export Excel
+        </button>
+        <button onclick="exportPDF()" class="btn btn-primary w-full">
+          <i class="fas fa-file-pdf"></i> Export PDF avec statistiques
+        </button>
+        <button onclick="showComparison()" class="btn btn-primary w-full">
+          <i class="fas fa-balance-scale"></i> Comparaison avant/après
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal suggestions de swaps -->
+<div id="suggestionsModal" class="modal hidden">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 class="text-xl font-bold">Suggestions de swaps équilibrés</h2>
+      <button onclick="closeSuggestionsModal()" class="text-gray-400 hover:text-gray-600">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div id="suggestionsContainer">
+        <!-- Suggestions générées dynamiquement -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Overlay -->
+<div id="overlay" class="overlay hidden"></div>
+
+<!-- Panneau raccourcis clavier -->
+<div id="keyboardShortcuts" class="keyboard-shortcuts hidden">
+  <h4>Raccourcis clavier</h4>
+  <div class="shortcut-item">
+    <span>Annuler</span>
+    <span class="shortcut-key">Ctrl+Z</span>
+  </div>
+  <div class="shortcut-item">
+    <span>Refaire</span>
+    <span class="shortcut-key">Ctrl+Y</span>
+  </div>
+  <div class="shortcut-item">
+    <span>Mode swap</span>
+    <span class="shortcut-key">S</span>
+  </div>
+  <div class="shortcut-item">
+    <span>Statistiques</span>
+    <span class="shortcut-key">T</span>
+  </div>
+  <div class="shortcut-item">
+    <span>Recherche</span>
+    <span class="shortcut-key">Ctrl+F</span>
+  </div>
+  <div class="shortcut-item">
+    <span>Mode sombre</span>
+    <span class="shortcut-key">D</span>
+  </div>
+  <div class="shortcut-item">
+    <span>Plein écran stats</span>
+    <span class="shortcut-key">F</span>
+  </div>
+  <div class="shortcut-item">
+    <span>Aide</span>
+    <span class="shortcut-key">?</span>
+  </div>
+</div>
+
+<!-- Template carte élève - NOUVEAU LAYOUT 3 LIGNES -->
+<template id="tpl-carte-eleve">
+  <div class="student-card" draggable="true" data-id="">
+    <!-- Ligne 1: NOM Prénom (identité complète) -->
+    <div class="card-line card-line-1">
+      <div class="student-fullname"></div>
+      <div class="badge-dispo-container"></div>
+    </div>
+    
+    <!-- Ligne 2: TOUS LES BADGES (mobilité + asso/disso + LV2 + options) -->
+    <div class="card-line card-line-2 justify-center">
+  <div class="all-badges flex gap-1 flex-wrap"></div>
+</div>
+    
+    <!-- Ligne 3: Source + Scores -->
+    <div class="card-line card-line-3">
+      <div class="source-class text-xs font-medium text-gray-700"></div>
+      <div class="scores flex gap-1"></div>
+    </div>
+  </div>
+</template>
+
+<!-- Template colonne avec en-tête sur une ligne -->
+<template id="tpl-classe-col">
+  <div class="class-column fade-in">
+    <div class="class-header">
+      <div class="class-title-line">
+        <h2 class="classe-name"></h2>
+        <div class="class-counts">
+          <span><i class="fas fa-users opacity-75"></i> <span class="count font-bold">0</span></span>
+          <span class="text-pink-200"><i class="fas fa-venus"></i> <span class="count-f font-bold">0</span></span>
+          <span class="text-blue-200"><i class="fas fa-mars"></i> <span class="count-m font-bold">0</span></span>
+        </div>
+      </div>
+      <div class="sort-buttons">
+        <button class="sort-btn" data-sort="name" title="Trier par nom">
+          <i class="fas fa-sort-alpha-down"></i>
+        </button>
+        <button class="sort-btn" data-sort="lv2" title="Trier par LV2">
+          <i class="fas fa-language"></i>
+        </button>
+        <button class="sort-btn" data-sort="option" title="Trier par option">
+          <i class="fas fa-cogs"></i>
+        </button>
+        <button class="sort-btn" data-sort="score" title="Trier par score COMPORTEMENT">
+          <i class="fas fa-star"></i>
+        </button>
+      </div>
+    </div>
+    <div class="droppable-zone" data-classe=""></div>
+  </div>
+</template>
+
+<script>
+// ========== CONFIGURATION ET ÉTAT GLOBAL ==========
+const CONFIG = {
+  animation: { duration: 200 },
+  colors: {
+    primary: '#5b21b6',
+    success: '#10b981',
+    warning: '#f59e0b',
+    danger: '#ef4444'
+  },
+  adminPassword: 'admin123' // À changer en production !
+};
+
+let STATE = {
+  data: [],           // Données brutes
+  rules: {},          // Règles depuis _STRUCTURE
+  students: {},       // Index par ID
+  aGroups: {},        // Groupes association
+  dGroups: {},        // Groupes dissociation
+  swapMode: false,    // Mode swap actif
+  swapFirst: null,    // Premier élève du swap
+  adminMode: false,   // Mode admin actif
+  history: [],
+  future: [],
+  searchTerm: '',
+  sortOrder: {},      // Ordre de tri par classe
+  originalData: null, // Données originales pour comparaison
+  darkMode: false,
+  zoomMode: false,
+  fullscreenStats: false,
+  anchoredStats: false,
+  niveau: '',         // Niveau détecté (5°, 4°, 3°, etc.)
+  simpleView: false   // Mode vue simplifiée
+};
+
+// Variables pour les graphiques
+let chartCommunication = null;
+let chartDistribution = null;
+let chartLV2 = null;
+let chartOptions = null;
+
+// ========== GESTIONNAIRE D'ERREURS ==========
+window.addEventListener('error', (e) => {
+  console.error('Erreur capturée:', e.message);
+  e.preventDefault();
+});
+
+// ========== APPELS GOOGLE APPS SCRIPT ==========
+function gsRun(fnName, ...args) {
+  return new Promise((resolve, reject) => {
+    console.log(`📡 Appel fonction: ${fnName}`);
+    
+    try {
+      // Vérifier si on est dans l'environnement Google Apps Script
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        const api = google.script.run;
+        
+        if (typeof api[fnName] === 'function') {
+          // Appel correct : d'abord les handlers, puis la fonction
+          api
+            .withSuccessHandler((result) => {
+              console.log(`✅ ${fnName} succès:`, result);
+              resolve(result);
+            })
+            .withFailureHandler((error) => {
+              console.error(`❌ ${fnName} erreur:`, error);
+              reject(error);
+            })[fnName](...args);
+          return;
+        }
+      }
+                
+    } catch (error) {
+      console.error(`💥 Erreur dans gsRun:`, error);
+      reject(error);
+    }
+  });
+}
+
+// ========== FONCTION AFFICHAGE D'ERREUR UNIVERSELLE ==========
+function showErrorState(message, suggestions = []) {
+  const board = document.getElementById('board');
+  
+  const defaultSuggestions = [
+    'Vérifiez que vos onglets se terminent par "TEST" (ex: 4°1TEST, 4°2TEST...)',
+    'Assurez-vous que vos onglets contiennent des données avec au moins les colonnes ID et NOM',
+    'Créez un onglet "_STRUCTURE" avec les règles de répartition',
+    'Vérifiez la configuration de votre Google Sheet'
+  ];
+  
+  const allSuggestions = suggestions.length > 0 ? suggestions : defaultSuggestions;
+  
+  board.innerHTML = `
+    <div class="col-span-full">
+      <div class="error-container">
+        <div class="error-icon">
+          <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <h2 class="error-title">Aucune donnée trouvée</h2>
+        <div class="error-message">
+          ${message}
+        </div>
+        <div class="error-suggestions">
+          <h3 class="font-semibold mb-2">Suggestions pour résoudre le problème :</h3>
+          <ul>
+            ${allSuggestions.map(s => `<li>${s}</li>`).join('')}
+          </ul>
+        </div>
+        <div class="mt-4">
+          <button onclick="attemptRefresh()" class="btn btn-primary">
+            <i class="fas fa-sync"></i> Réessayer
+          </button>
+          <button onclick="createDemoStructure()" class="btn btn-secondary ml-3">
+            <i class="fas fa-plus"></i> Créer structure exemple
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ========== DÉTECTION AUTOMATIQUE DU NIVEAU ==========
+function detectNiveau(data) {
+  if (!data || data.length === 0) return '';
+  
+  // Analyser les noms de classes pour détecter le niveau
+  const classes = data.map(group => group.classe);
+  const niveaux = new Set();
+  
+  classes.forEach(classe => {
+    const match = classe.match(/^(\d°)/);
+    if (match) {
+      niveaux.add(match[1]);
+    }
+  });
+  
+  if (niveaux.size === 1) {
+    return Array.from(niveaux)[0];
+  } else if (niveaux.size > 1) {
+    return `Multi-niveaux (${Array.from(niveaux).join(', ')})`;
+  }
+  
+  return 'Niveau non détecté';
+}
+
+// ========== FONCTION DE RAFRAÎCHISSEMENT ==========
+window.attemptRefresh = async function() {
+  console.log('🔄 Tentative de rafraîchissement...');
+  await init();
+}
+
+// ========== CRÉER STRUCTURE EXEMPLE ==========
+window.createDemoStructure = async function() {
+  try {
+    const result = await gsRun('createDemoStructure');
+    if (result) {
+      toast('Structure d\'exemple créée ! Actualisez la page.', 'success');
+      setTimeout(() => {
+        location.reload();
+      }, 2000);
+    } else {
+      toast('Erreur lors de la création de la structure', 'error');
+    }
+  } catch (error) {
+    console.error('Erreur createDemoStructure:', error);
+    toast('Impossible de créer la structure exemple', 'error');
+  }
+}
+
+/* ---------- helper : élève vraiment valide --------- */
+function isValidStudent(e) {
+  return e                     // objet présent
+      && e.id && e.id.trim()   // id non-vide
+      && e.nom && e.nom.trim();/* au moins un NOM non-vide  */
+}
+
+// ========== CRÉATION DES CARTES ÉLÈVES - NOUVEAU LAYOUT 3 LIGNES ==========
+function createStudentCard(eleve) {
+
+  /* --- STOP "CARTE VIDE" : on ignore les enregistrements sans id --- */
+  if (!eleve || !eleve.id || !eleve.id.trim()) return null;
+  /* ---------------------------------------------------------------- */
+
+  const template = document.querySelector('#tpl-carte-eleve');
+  const card = template.content.cloneNode(true).children[0];
+  
+  card.dataset.id = eleve.id;
+  card.classList.add(`sexe-${eleve.sexe}`);
+
+  // MODE SIMPLIFIÉ
+if (STATE.simpleView) {
+  card.classList.add('simple-mode');
+  card.innerHTML = `<div class="simple-line">
+    <span class="student-simple-name"></span>
+  </div>`;
+  
+  const nameEl = card.querySelector('.student-simple-name');
+  
+  // Réduire les noms trop longs (3+ mots)
+  let nomComplet = eleve.prenom ? `${eleve.nom} ${eleve.prenom}` : eleve.nom;
+  const parts = eleve.nom.split(' ');
+  if (parts.length > 2 && eleve.prenom) {
+    // Garder les 2 premiers mots du nom + initiale du dernier
+    const shortened = parts.slice(0, 2).join(' ') + ' ' + parts[parts.length-1][0] + '.';
+    nomComplet = `${shortened} ${eleve.prenom}`;
+  }
+  
+  nameEl.textContent = nomComplet;
+  nameEl.style.fontWeight = '700'; // GRAS
+  
+  // Couleur directe selon score COM + BORDURE
+const scoreCOM = eleve.scores.C || 0;
+switch(scoreCOM) {
+  case 1:
+    nameEl.style.color = '#dc2626'; // Rouge
+    break;
+  case 2:
+    nameEl.style.color = '#d97706'; // Orange foncé
+    break;
+  case 3:
+    nameEl.style.color = '#22c55e'; // Vert clair
+    break;
+  case 4:
+    nameEl.style.color = '#15803d'; // Vert foncé
+    break;
+  default:
+    nameEl.style.color = '#6b7280'; // Gris
+}
+
+
+  
+} else {
+  
+  // ========== LIGNE 1: NOM Prénom (identité complète) ==========
+  const fullNameElement = card.querySelector('.student-fullname');
+  const nomComplet = eleve.prenom ? `${eleve.nom} ${eleve.prenom}` : eleve.nom;
+  fullNameElement.textContent = nomComplet;
+  fullNameElement.className = 'student-fullname';
+  
+// Badge DISPO
+const dispoContainer = card.querySelector('.badge-dispo-container');
+if (eleve.dispo && eleve.dispo.trim()) {
+  const dispoBadge = document.createElement('span');
+  dispoBadge.className = 'badge-dispo';
+  
+  // Mapping des valeurs vers les abréviations
+  const dispoMapping = {
+    'PPRE': 'PPR',
+    'PAI': 'PAI',
+    'PAP': 'PAP', 
+    'GEVASCO': 'GEV',
+    'ULIS': 'ULI'
+  };
+  
+  const dispoValue = eleve.dispo.toUpperCase().trim();
+  dispoBadge.textContent = dispoMapping[dispoValue] || dispoValue.substring(0, 3);
+  dispoBadge.title = `Dispositif: ${eleve.dispo}`;
+  dispoContainer.appendChild(dispoBadge);
+}
+
+
+  // ========== LIGNE 2: TOUS LES BADGES ==========
+  const allBadgesContainer = card.querySelector('.all-badges');
+  const badges = [];
+
+  // FORCER LE CENTRAGE - AJOUTEZ CETTE LIGNE :
+allBadgesContainer.style.justifyContent = 'center';
+
+  // Collecter tous les badges pour détection mode compact
+  let totalBadges = 0;
+  if (eleve.mobilite && eleve.mobilite !== 'LIBRE') totalBadges++;
+  if (eleve.disso) totalBadges++;
+  if (eleve.asso) totalBadges++;
+  if (eleve.lv2) totalBadges++;
+  if (eleve.opt) totalBadges++;
+  
+  const compactMode = totalBadges > 4;
+  
+  // Badge Mobilité (avec abréviation si mode compact)
+  if (eleve.mobilite && eleve.mobilite !== 'LIBRE') {
+    const badge = document.createElement('span');
+    let mobText = eleve.mobilite;
+    let mobClass = 'badge-mobilite';
+    
+    if (compactMode) {
+      const abrevMap = {
+        'CONDI': 'CO',
+        'FIXE': 'FI', 
+        'PERMUT': 'PER',
+        'SPEC': 'SP'
+      };
+      mobText = abrevMap[eleve.mobilite] || eleve.mobilite;
+      mobClass += ' badge-compact';
+    }
+    
+    badge.className = `mini-badge ${mobClass}`;
+    badge.textContent = mobText;
+    badge.title = `Mobilité: ${eleve.mobilite}`;
+    allBadgesContainer.appendChild(badge);
+  }
+  
+  // Badge Dissociation
+  if (eleve.disso) {
+    const badge = document.createElement('span');
+    badge.className = 'mini-badge badge-disso';
+    badge.textContent = eleve.disso.replace(/^D/i, 'D');
+    badge.title = `Dissociation: ${eleve.disso}`;
+    allBadgesContainer.appendChild(badge);
+  }
+  
+  // Badge Association
+  if (eleve.asso) {
+    const badge = document.createElement('span');
+    badge.className = 'mini-badge badge-asso';
+    badge.textContent = eleve.asso.replace(/^A/i, 'A');
+    badge.title = `Association: ${eleve.asso}`;
+    allBadgesContainer.appendChild(badge);
+  }
+  
+  // Badge LV2
+  if (eleve.lv2 && eleve.lv2.trim()) {
+    const badge = document.createElement('span');
+    badge.className = `mini-badge badge-${eleve.lv2.toUpperCase()}`;
+    badge.textContent = eleve.lv2.toUpperCase();
+    badge.title = `LV2: ${eleve.lv2}`;
+    allBadgesContainer.appendChild(badge);
+  }
+  
+  // Badge Option
+  if (eleve.opt && eleve.opt.trim()) {
+    const badge = document.createElement('span');
+    badge.className = `mini-badge badge-${eleve.opt.toUpperCase()}`;
+    badge.textContent = eleve.opt.toUpperCase();
+    badge.title = `Option: ${eleve.opt}`;
+    allBadgesContainer.appendChild(badge);
+  }
+  
+  // ========== LIGNE 3: Source + Scores ==========
+  card.querySelector('.source-class').textContent = eleve.source || '';
+  
+  // Scores en pastilles colorées
+  const scoresContainer = card.querySelector('.scores');
+  
+  if (eleve.scores.C > 0) {
+    const pill = document.createElement('div');
+    pill.className = `score-pill score-${eleve.scores.C}`;
+    pill.textContent = 'C';
+    pill.title = `Comportement: ${eleve.scores.C}/4`;
+    scoresContainer.appendChild(pill);
+  }
+  
+  if (eleve.scores.T > 0) {
+    const pill = document.createElement('div');
+    pill.className = `score-pill score-${eleve.scores.T}`;
+    pill.textContent = 'T';
+    pill.title = `Travail: ${eleve.scores.T}/4`;
+    scoresContainer.appendChild(pill);
+  }
+  
+  if (eleve.scores.P > 0) {
+    const pill = document.createElement('div');
+    pill.className = `score-pill score-${eleve.scores.P}`;
+    pill.textContent = 'P';
+    pill.title = `Participation: ${eleve.scores.P}/4`;
+    scoresContainer.appendChild(pill);
+  }
+  
+  if (eleve.scores.A > 0) {
+    const pill = document.createElement('div');
+    pill.className = `score-pill score-${eleve.scores.A}`;
+    pill.textContent = 'A';
+    pill.title = `Absences: ${eleve.scores.A}/4`;
+    scoresContainer.appendChild(pill);
+  }
+  } // ← AJOUTER CETTE ACCOLADE ICI !
+  // Event listeners
+  card.addEventListener('dragstart', handleDragStart);
+  card.addEventListener('dragend', handleDragEnd);
+  card.addEventListener('click', handleCardClick);
+  
+  return card;
+}
+
+/* ========= CRÉATION COLONNE CLASSE (compteurs exacts) ============================ */
+function createClassColumn(classe, eleves) {
+  /* on retire d'emblée les enregistrements "vides" */
+  const clean = eleves.filter(isValidStudent);
+
+  const column = document.querySelector('#tpl-classe-col')
+                 .content.cloneNode(true).children[0];
+
+  column.querySelector('.classe-name').textContent = classe;
+  column.querySelector('.count').textContent   = clean.length;
+  column.querySelector('.count-f').textContent = clean.filter(e => e.sexe === 'F').length;
+  column.querySelector('.count-m').textContent = clean.filter(e => e.sexe === 'M').length;
+
+  const dropZone = column.querySelector('.droppable-zone');
+  dropZone.dataset.classe = classe;
+
+  /* -------- boutons de tri -------- */
+column.querySelectorAll('.sort-btn').forEach(btn => {
+  btn.addEventListener('click', e => {
+    const sortType = e.currentTarget.dataset.sort;          // name | lv2 | option | score
+    const prev     = STATE.sortOrder[classe] || {};
+    const dir      = (prev.type === sortType && prev.dir === 'asc') ? 'desc' : 'asc';
+
+    sortColumn(classe, sortType, dir);                      // ← passe le sens
+
+    /* feedback visuel : icône montée/descente + classe .active */
+    column.querySelectorAll('.sort-btn').forEach(b => {
+      const i = b.querySelector('i');
+      if (b === e.currentTarget) {
+        b.classList.add('active');
+        i.classList.toggle('fa-sort-up',   dir === 'asc');
+        i.classList.toggle('fa-sort-down', dir === 'desc');
+      } else {
+        b.classList.remove('active');
+        i.classList.remove('fa-sort-up', 'fa-sort-down');
+      }
+    });
+  });
+});
+
+  /* drag-and-drop */
+  dropZone.addEventListener('dragover',  handleDragOver);
+  dropZone.addEventListener('drop',      handleDrop);
+  dropZone.addEventListener('dragleave', handleDragLeave);
+
+  new Sortable(dropZone,{
+    group:'students',
+    animation:CONFIG.animation.duration,
+    ghostClass:'opacity-50',
+    dragClass:'dragging',
+    onEnd:handleSortEnd
+  });
+
+  /* cartes élèves */
+  clean.forEach(e=>{
+    const c = createStudentCard(e);
+    if (c) dropZone.appendChild(c);
+  });
+
+  return column;
+}
+
+/* -------- TRI DE LA COLONNE -------- */
+function sortColumn(classe, sortType, direction = 'asc') {
+
+  const dropZone = document.querySelector(`.droppable-zone[data-classe="${classe}"]`);
+  if (!dropZone) return;
+
+  const cards = Array.from(dropZone.querySelectorAll('.student-card'));
+  const students = cards.map(card => ({
+    card,
+    data: STATE.students[card.dataset.id]
+  }));
+
+  // facteur : +1 en asc, -1 en desc
+  const f = direction === 'asc' ? 1 : -1;
+
+  switch (sortType) {
+    /* --- NOM ------------------------------------------------------- */
+    case 'name':
+      students.sort((a, b) => f * a.data.nom.localeCompare(b.data.nom));
+      break;
+
+    /* --- LV2 ------------------------------------------------------- */
+    case 'lv2':
+      students.sort((a, b) => {
+        const ordre = ['ESP', 'ITA', 'ALL', 'LATIN', 'GRECO'];
+        const iA = ordre.indexOf((a.data.lv2 || '').toUpperCase());
+        const iB = ordre.indexOf((b.data.lv2 || '').toUpperCase());
+        return f * ((iA === -1 ? 999 : iA) - (iB === -1 ? 999 : iB));
+      });
+      break;
+
+    /* --- OPTION ---------------------------------------------------- */
+    case 'option':
+      students.sort((a, b) => {
+        if (!a.data.opt && !b.data.opt) return 0;
+        if (!a.data.opt) return  f;   // « sans option » en bas quand asc
+        if (!b.data.opt) return -f;
+        return f * a.data.opt.localeCompare(b.data.opt);
+      });
+      break;
+
+    /* --- SCORE COM ---------------------------------------------- */
+case 'score':
+  students.sort((a, b) => {
+    // Tri par score COM uniquement
+    const scoreA = a.data.scores.C || 0;
+    const scoreB = b.data.scores.C || 0;
+    return f * (scoreB - scoreA); // décroissant en asc
+  });
+  break;
+  }
+
+  /* ré-injection dans le DOM */
+  dropZone.innerHTML = '';
+  students.forEach(({ card }) => dropZone.appendChild(card));
+
+  /* mémorise le dernier tri */
+  STATE.sortOrder[classe] = { type: sortType, dir: direction };
+}
+
+// ========== MISE À JOUR DES STATISTIQUES ==========
+function updateColumnStats(column, eleves) {
+  const count = eleves.length;
+  const countF = eleves.filter(e => e.sexe === 'F').length;
+  const countM = eleves.filter(e => e.sexe === 'M').length;
+  
+  column.querySelector('.count').textContent = count;
+  column.querySelector('.count-f').textContent = countF;
+  column.querySelector('.count-m').textContent = countM;
+}
+
+function updateAllColumnStats() {
+  document.querySelectorAll('.class-column').forEach(column => {
+    const dropZone = column.querySelector('.droppable-zone');
+    const cards = Array.from(dropZone.querySelectorAll('.student-card'));
+    const eleves = cards.map(card => STATE.students[card.dataset.id]).filter(Boolean);
+    
+    updateColumnStats(column, eleves);
+  });
+  
+  // Mettre à jour les graphiques si le panel est ouvert
+  if (!document.getElementById('statsPanel').classList.contains('translate-x-full')) {
+    updateCharts();
+  }
+}
+
+// CORRECTION PROBLÈME 1 ET 2 : VALIDATION DES MOUVEMENTS CORRIGÉE
+function getCurrentClassContent(classe) {
+  const dropZone = document.querySelector(`.droppable-zone[data-classe="${classe}"]`);
+  if (!dropZone) return [];
+  
+  return Array.from(dropZone.querySelectorAll('.student-card'))
+    .map(card => card.dataset.id);
+}
+
+function canMove(eleveId, srcClasse, dstClasse) {
+  if (STATE.adminMode || srcClasse === dstClasse) return { ok: true };
+
+  const e = STATE.students[eleveId];
+  const dr = STATE.rules[dstClasse] || {};
+  const dc = getCurrentClassContent(dstClasse);
+
+  /* 🔒 FIXE : jamais de déplacement */
+  if (e.mobilite === 'FIXE')
+    return { ok:false, reason:`${e.nom} est FIXE dans sa classe` };
+
+  /* 🔒 PERMUT : BLOQUÉ EN DRAG&DROP NORMAL */
+  if (e.mobilite === 'PERMUT')
+    return { ok:false, reason:`${e.nom} est PERMUT - utilisez le mode SWAP` };
+
+    /* 🔒 SPEC : même règle que FIXE  (option prioritaire) */
+if (e.mobilite === 'SPEC')
+  return { ok:false, reason:`${e.nom} est SPEC (option obligatoire)` };
+
+
+  /* 🔒 DISSOCIATION : BLOQUÉ EN DRAG&DROP NORMAL */
+  if (e.disso)
+    return { ok:false, reason:`${e.nom} a un code D${e.disso} - utilisez le mode SWAP` };
+
+  /* CAPACITÉ : on avertit mais on autorise */
+  if (dr.capacity && dc.length >= dr.capacity) {
+    return {
+      ok: true,
+      warn: `${dstClasse} dépasse sa capacité (${dr.capacity})`
+    };
+  }
+
+  /* ASSOCIATION */
+  if (e.asso) {
+    const grp = STATE.aGroups[`A${e.asso}`] || [];
+    const encSrc = grp.filter(id => id !== eleveId)
+                      .some(id => document.querySelector(`.student-card[data-id="${id}"]`)
+                                   ?.closest('.droppable-zone').dataset.classe === srcClasse);
+    if (encSrc)
+      return { ok:false, reason:`Groupe A${e.asso} doit bouger ensemble (mode Swap ou Admin)` };
+  }
+
+  /* VÉRIFIER LV2 et OPTIONS */
+  const checkTag = (tag, label) => {
+    const tagUp = String(tag || '').trim().toUpperCase();
+    if (!tagUp) return true;
+
+    /* LV2 ESP autorisé partout */
+    if (label === 'LV2' && tagUp === 'ESP') return true;
+
+    /* Aucune règle pour la classe ➜ tout interdit */
+    if (!dr.quotas || Object.keys(dr.quotas).length === 0) {
+      return { ok:false, reason:`${label} ${tagUp} interdit dans ${dstClasse} (aucun quota défini)` };
+    }
+
+    /* Tag absent dans les quotas ➜ interdit */
+    if (!(tagUp in dr.quotas)) {
+      return { ok:false, reason:`${label} ${tagUp} interdit dans ${dstClasse}` };
+    }
+
+    /* Quota à 0 ➜ interdit */
+    if (dr.quotas[tagUp] === 0) {
+      return { ok:false, reason:`${label} ${tagUp} interdit dans ${dstClasse} (quota 0)` };
+    }
+
+    /* Élèves déjà présents avec ce tag */
+    const currentCnt = dc.filter(id => {
+      const s = STATE.students[id];
+      return s && (String(s.lv2).toUpperCase() === tagUp ||
+                   String(s.opt).toUpperCase() === tagUp);
+    }).length;
+
+    if (currentCnt >= dr.quotas[tagUp]) {
+      return { ok:false, reason:`Quota ${tagUp} atteint (${dr.quotas[tagUp]})` };
+    }
+
+    return true;
+  };
+
+  const r1 = checkTag(e.lv2, 'LV2');
+  if (r1 !== true) return r1;
+  console.log(eleveId, e.opt)
+  const r2 = checkTag(e.opt, 'Option');
+  if (r2 !== true) return r2;
+
+  return { ok:true };
+}
+
+// Fonction pour déplacer automatiquement un groupe A
+function moveGroupA(eleveId, srcClasse, dstClasse) {
+  const eleve = STATE.students[eleveId];
+  if (!eleve.asso) return;
+  
+  const group = STATE.aGroups[`A${eleve.asso}`] || [];
+  const movedMembers = [];
+  
+  // Déplacer tous les membres du groupe qui sont dans srcClasse
+  group.forEach(memberId => {
+    const memberCard = document.querySelector(`.student-card[data-id="${memberId}"]`);
+    if (!memberCard) return;
+    
+    const memberClasse = memberCard.closest('.droppable-zone').dataset.classe;
+    if (memberClasse === srcClasse) {
+      const dstZone = document.querySelector(`.droppable-zone[data-classe="${dstClasse}"]`);
+      if (dstZone) {
+        dstZone.appendChild(memberCard);
+        movedMembers.push(STATE.students[memberId].nom);
+      }
+    }
+  });
+  
+  if (movedMembers.length > 1) {
+    toast(`Groupe A${eleve.asso} déplacé : ${movedMembers.join(', ')}`, 'info');
+  }
+}
+
+// ========== GESTION DES SWAPS - REMPLACEMENT COMPLET ==========
+// Remplacez TOUTE la section de gestion des swaps par ce code
+
+// Fonction pour vérifier si un swap est possible
+function canSwap(id1, id2) {
+  const card1 = document.querySelector(`.student-card[data-id="${id1}"]`);
+  const card2 = document.querySelector(`.student-card[data-id="${id2}"]`);
+  
+  if (!card1 || !card2) return { ok: false, reason: 'Élève introuvable' };
+  
+  const classe1 = card1.closest('.droppable-zone').dataset.classe;
+  const classe2 = card2.closest('.droppable-zone').dataset.classe;
+  
+  if (classe1 === classe2) return { ok: false, reason: 'Même classe' };
+  
+  const eleve1 = STATE.students[id1];
+  const eleve2 = STATE.students[id2];
+  
+  // Mode admin : tout est permis
+  if (STATE.adminMode) return { ok: true };
+  
+  // FIXE et SPEC : jamais déplaçables
+  if (eleve1.mobilite === 'FIXE' || eleve2.mobilite === 'FIXE') {
+    return { ok: false, reason: 'FIXE ne peut pas bouger' };
+  }
+  
+  if (eleve1.mobilite === 'SPEC' || eleve2.mobilite === 'SPEC') {
+    return { ok: false, reason: 'SPEC ne peut pas bouger' };
+  }
+  
+  // MÊME CODE D = SWAP OK
+  if (eleve1.disso && eleve2.disso && eleve1.disso === eleve2.disso) {
+    return { ok: true };
+  }
+  
+  // PERMUT : vérifier compatibilité
+  if (eleve1.mobilite === 'PERMUT' && eleve2.mobilite === 'PERMUT') {
+    const lv1 = (eleve1.lv2 || '').toUpperCase();
+    const lv2 = (eleve2.lv2 || '').toUpperCase();
+    
+    if (lv1 === 'ESP' || lv2 === 'ESP') {
+      return { ok: true };
+    }
+    
+    if (lv1 !== lv2) {
+      return { ok: false, reason: `PERMUT : LV2 différentes` };
+    }
+    
+    return { ok: true };
+  }
+  
+  if (eleve1.mobilite === 'PERMUT' || eleve2.mobilite === 'PERMUT') {
+    return { ok: false, reason: 'PERMUT ne peut échanger qu\'avec un autre PERMUT' };
+  }
+  
+  // Vérifier codes D différents
+  if (eleve1.disso || eleve2.disso) {
+    if (eleve1.disso) {
+      const dejaPresent = getCurrentClassContent(classe2).some(id => {
+        const s = STATE.students[id];
+        return s && s.disso === eleve1.disso && id !== id2;
+      });
+      
+      if (dejaPresent) {
+        return { ok: false, reason: `Un D${eleve1.disso} est déjà dans ${classe2}` };
+      }
+    }
+    
+    if (eleve2.disso) {
+      const dejaPresent = getCurrentClassContent(classe1).some(id => {
+        const s = STATE.students[id];
+        return s && s.disso === eleve2.disso && id !== id1;
+      });
+      
+      if (dejaPresent) {
+        return { ok: false, reason: `Un D${eleve2.disso} est déjà dans ${classe1}` };
+      }
+    }
+  }
+  
+  // Vérifier les quotas basiques
+  const dr1 = STATE.rules[classe2] || {};
+  const dr2 = STATE.rules[classe1] || {};
+  
+  if (eleve1.lv2 && eleve1.lv2.toUpperCase() !== 'ESP') {
+    if (!dr1.quotas || dr1.quotas[eleve1.lv2.toUpperCase()] === 0) {
+      return { ok: false, reason: `${eleve1.lv2} interdit dans ${classe2}` };
+    }
+  }
+  
+  if (eleve2.lv2 && eleve2.lv2.toUpperCase() !== 'ESP') {
+    if (!dr2.quotas || dr2.quotas[eleve2.lv2.toUpperCase()] === 0) {
+      return { ok: false, reason: `${eleve2.lv2} interdit dans ${classe1}` };
+    }
+  }
+  
+  return { ok: true };
+}
+
+// Fonction pour effectuer le swap
+function performSwap(id1, id2) {
+  const card1 = document.querySelector(`.student-card[data-id="${id1}"]`);
+  const card2 = document.querySelector(`.student-card[data-id="${id2}"]`);
+  
+  if (!card1 || !card2) {
+    console.error('Cartes non trouvées pour le swap');
+    return;
+  }
+  
+  const zone1 = card1.closest('.droppable-zone');
+  const zone2 = card2.closest('.droppable-zone');
+  
+  if (!zone1 || !zone2) {
+    console.error('Zones non trouvées pour le swap');
+    return;
+  }
+  
+  // Animation de swap
+  card1.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+  card2.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+  
+  // Échanger les cartes
+  zone2.appendChild(card1);
+  zone1.appendChild(card2);
+  
+  // Ajouter à l'historique
+  STATE.history.push({
+    type: 'swap',
+    id1,
+    id2,
+    classe1: zone1.dataset.classe,
+    classe2: zone2.dataset.classe
+  });
+  STATE.future = [];
+  updateUndoRedoButtons();
+  
+  updateAllColumnStats();
+  
+  const eleve1 = STATE.students[id1];
+  const eleve2 = STATE.students[id2];
+  toast(`Swap réussi entre ${eleve1.nom} et ${eleve2.nom}`, 'success');
+}
+
+// Fonction pour gérer le clic sur une carte
+function handleCardClick(e) {
+  if (!STATE.swapMode) return;
+  
+  const card = e.currentTarget;
+  const eleveId = card.dataset.id;
+  const eleve = STATE.students[eleveId];
+  
+  // Première sélection
+  if (!STATE.swapFirst) {
+    STATE.swapFirst = eleveId;
+    card.classList.add('swap-mode');
+    
+    let msg = `${eleve.nom} sélectionné`;
+    if (eleve.mobilite === 'PERMUT') msg += ' (PERMUT)';
+    else if (eleve.disso) msg += ` (D${eleve.disso})`;
+    msg += ' – choisissez un élève à échanger';
+    toast(msg, 'info');
+    
+    // Mettre en évidence les autres colonnes
+    document.querySelectorAll('.droppable-zone').forEach(zone => {
+      if (zone.dataset.classe !== card.closest('.droppable-zone').dataset.classe) {
+        zone.classList.add('swap-target');
+      }
+    });
+    return;
+  }
+  
+  // Deuxième sélection
+  const firstId = STATE.swapFirst;
+  const firstCard = document.querySelector(`.student-card[data-id="${firstId}"]`);
+  
+  // Même élève : annuler
+  if (eleveId === firstId) {
+    firstCard.classList.remove('swap-mode');
+    document.querySelectorAll('.droppable-zone').forEach(z => z.classList.remove('swap-target'));
+    STATE.swapFirst = null;
+    return;
+  }
+  
+  // Vérifier et effectuer le swap
+  const check = canSwap(firstId, eleveId);
+  if (check.ok) {
+    performSwap(firstId, eleveId);
+  } else {
+    toast(check.reason, 'error');
+  }
+  
+  // Nettoyer l'état
+  document.querySelectorAll('.student-card').forEach(c => c.classList.remove('swap-mode'));
+  document.querySelectorAll('.droppable-zone').forEach(z => z.classList.remove('swap-target'));
+  STATE.swapFirst = null;
+}
+
+// Fonction pour activer/désactiver le mode swap
+function toggleSwapMode() {
+  STATE.swapMode = !STATE.swapMode;
+  STATE.swapFirst = null;
+  
+  const btnSwap = document.getElementById('btnSwap');
+  const sortables = document.querySelectorAll('.droppable-zone');
+  
+  if (STATE.swapMode) {
+    btnSwap.classList.add('active');
+    toast('Mode swap activé - Cliquez sur deux élèves pour les échanger', 'info');
+    
+    // Désactiver le drag & drop
+    sortables.forEach(zone => {
+      const sortable = Sortable.get(zone);
+      if (sortable) sortable.option('disabled', true);
+    });
+  } else {
+    btnSwap.classList.remove('active');
+    
+    // Réactiver le drag & drop
+    sortables.forEach(zone => {
+      const sortable = Sortable.get(zone);
+      if (sortable) sortable.option('disabled', false);
+    });
+    
+    // Nettoyer les sélections
+    document.querySelectorAll('.student-card').forEach(card => {
+      card.classList.remove('swap-mode');
+    });
+    document.querySelectorAll('.droppable-zone').forEach(zone => {
+      zone.classList.remove('swap-target');
+    });
+  }
+}
+
+// S'assurer que performSwapAndClose est bien défini pour la modal
+window.performSwapAndClose = function(id1, id2) {
+  performSwap(id1, id2);
+  closeSuggestionsModal();
+}
+
+// ========== SUGGESTIONS DE SWAPS ==========
+function findSwapSuggestions() {
+  const suggestions = [];
+  const classes = Object.keys(STATE.rules);
+  
+  // Analyser chaque paire de classes
+  for (let i = 0; i < classes.length; i++) {
+    for (let j = i + 1; j < classes.length; j++) {
+      const classe1 = classes[i];
+      const classe2 = classes[j];
+      
+      const students1 = getCurrentClassContent(classe1).map(id => STATE.students[id]);
+      const students2 = getCurrentClassContent(classe2).map(id => STATE.students[id]);
+      
+      // Chercher des swaps équilibrants
+      students1.forEach(s1 => {
+        students2.forEach(s2 => {
+          // Vérifier si le swap est possible
+          const check = canSwap(s1.id, s2.id);
+          if (!check.ok) return;
+          
+          // Calculer l'amélioration (exemple : équilibrage des sexes)
+          const countF1 = students1.filter(s => s.sexe === 'F').length;
+          const countM1 = students1.filter(s => s.sexe === 'M').length;
+          const countF2 = students2.filter(s => s.sexe === 'F').length;
+          const countM2 = students2.filter(s => s.sexe === 'M').length;
+          
+          const diffBefore = Math.abs(countF1 - countM1) + Math.abs(countF2 - countM2);
+          
+          const newCountF1 = countF1 + (s2.sexe === 'F' ? 1 : 0) - (s1.sexe === 'F' ? 1 : 0);
+          const newCountM1 = countM1 + (s2.sexe === 'M' ? 1 : 0) - (s1.sexe === 'M' ? 1 : 0);
+          const newCountF2 = countF2 + (s1.sexe === 'F' ? 1 : 0) - (s2.sexe === 'F' ? 1 : 0);
+          const newCountM2 = countM2 + (s1.sexe === 'M' ? 1 : 0) - (s2.sexe === 'M' ? 1 : 0);
+          
+          const diffAfter = Math.abs(newCountF1 - newCountM1) + Math.abs(newCountF2 - newCountM2);
+          
+          if (diffAfter < diffBefore) {
+            suggestions.push({
+              student1: s1,
+              student2: s2,
+              classe1,
+              classe2,
+              improvement: diffBefore - diffAfter,
+              reason: 'Équilibrage des sexes'
+            });
+          }
+        });
+      });
+    }
+  }
+  
+  // Trier par amélioration décroissante
+  suggestions.sort((a, b) => b.improvement - a.improvement);
+  
+  return suggestions.slice(0, 10); // Top 10
+}
+
+// CORRECTION PROBLÈME 3 : Mode Suggestions
+function showSwapSuggestions() {
+  const suggestions = findSwapSuggestions();
+  const container = document.getElementById('suggestionsContainer');
+  
+  if (suggestions.length === 0) {
+    container.innerHTML = '<p class="text-center text-gray-500">Aucune suggestion de swap trouvée</p>';
+  } else {
+    container.innerHTML = `
+      <div class="swap-suggestions">
+        <p class="mb-4">Voici les swaps suggérés pour équilibrer les classes :</p>
+        ${suggestions.map(s => `
+          <div class="swap-suggestion">
+            <div>
+              <strong>${s.student1.nom} ${s.student1.prenom}</strong> (${s.classe1})
+              <i class="fas fa-exchange-alt mx-2"></i>
+              <strong>${s.student2.nom} ${s.student2.prenom}</strong> (${s.classe2})
+            </div>
+            <button onclick="performSwapAndClose('${s.student1.id}', '${s.student2.id}')" class="btn btn-primary btn-sm">
+              Appliquer
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+  
+  document.getElementById('suggestionsModal').classList.remove('hidden');
+  document.getElementById('overlay').classList.remove('hidden');
+  document.getElementById('overlay').classList.add('active');
+}
+
+window.performSwapAndClose = function(id1, id2) {
+  performSwap(id1, id2);
+  closeSuggestionsModal();
+}
+
+window.closeSuggestionsModal = function() {
+  document.getElementById('suggestionsModal').classList.add('hidden');
+  document.getElementById('overlay').classList.add('hidden');
+  document.getElementById('overlay').classList.remove('active');
+}
+
+// ========== HANDLERS DRAG & DROP ==========
+function handleDragStart(e) {
+  if (STATE.swapMode) return; // Pas de drag en mode swap
+  
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', e.target.dataset.id);
+  e.target.classList.add('dragging');
+}
+
+function handleDragEnd(e) {
+  e.target.classList.remove('dragging');
+  document.querySelectorAll('.drag-over, .drop-forbidden').forEach(el => {
+    el.classList.remove('drag-over', 'drop-forbidden');
+  });
+}
+
+function handleDragOver(e) {
+  if (STATE.swapMode) return;
+  e.preventDefault();
+  
+  // Vérifier si le drop est autorisé
+  const draggedId = e.dataTransfer.getData('text/plain') || 
+    document.querySelector('.dragging')?.dataset.id;
+  
+  if (draggedId) {
+    const draggedCard = document.querySelector(`.student-card[data-id="${draggedId}"]`);
+    if (draggedCard) {
+      const srcClasse = draggedCard.closest('.droppable-zone').dataset.classe;
+      const dstClasse = e.currentTarget.dataset.classe;
+      
+      const check = canMove(draggedId, srcClasse, dstClasse);
+      
+      if (check.ok || STATE.adminMode) {
+        e.currentTarget.classList.add('drag-over');
+        e.currentTarget.classList.remove('drop-forbidden');
+      } else {
+        e.currentTarget.classList.add('drop-forbidden');
+        e.currentTarget.classList.remove('drag-over');
+      }
+    }
+  }
+}
+
+function handleDragLeave(e) {
+  if (e.target === e.currentTarget) {
+    e.currentTarget.classList.remove('drag-over', 'drop-forbidden');
+  }
+}
+
+function handleDrop(e) {
+  if (STATE.swapMode) return;
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over', 'drop-forbidden');
+}
+
+/******************** handleSortEnd – version stricte ********************/
+function handleSortEnd(evt) {
+  /* si on est en mode swap on ne gère pas le drag */
+  if (STATE.swapMode) return;
+
+  const eleveId   = evt.item.dataset.id;
+  const oldClasse = evt.from.dataset.classe;
+  const newClasse = evt.to.dataset.classe;
+
+  /* rien à faire si on a juste ré-ordonné dans la même colonne */
+  if (oldClasse === newClasse) {
+    updateAllColumnStats();
+    return;
+  }
+
+  /* contrôle principal */
+  const check = canMove(eleveId, oldClasse, newClasse);
+
+  /* 1) blocage strict ­— on annule le drag */
+  if (!check.ok && !STATE.adminMode) {
+    evt.from.insertBefore(
+      evt.item,
+      evt.from.children[evt.oldIndex] || null
+    );
+    toast(check.reason, 'error');
+    updateAllColumnStats();          // on restaure les compteurs
+    return;
+  }
+
+  /* 2) avertissement (capacité) – on laisse passer mais on prévient */
+  if (check.warn && !STATE.adminMode) {
+    toast(check.warn, 'warning');
+  }
+
+  /* 3) déplacement autorisé (ou admin) : on historise pour undo/redo */
+  STATE.history.push({
+    type      : 'move',
+    eleveId,
+    oldClasse,
+    newClasse,
+    oldIndex  : evt.oldIndex,
+    newIndex  : evt.newIndex
+  });
+  STATE.future = [];
+  updateUndoRedoButtons();
+
+  console.log(`✅ Déplacement autorisé : ${eleveId}  ${oldClasse} ➞ ${newClasse}`);
+  updateAllColumnStats();
+}
+
+
+
+
+
+// ========== GESTION UNDO/REDO ==========
+function updateUndoRedoButtons() {
+  document.getElementById('btnUndo').disabled = STATE.history.length === 0;
+  document.getElementById('btnRedo').disabled = STATE.future.length === 0;
+}
+
+function undo() {
+  if (STATE.history.length === 0) return;
+  
+  const action = STATE.history.pop();
+  STATE.future.push(action);
+  
+  if (action.type === 'move') {
+    const card = document.querySelector(`.student-card[data-id="${action.eleveId}"]`);
+    const oldZone = document.querySelector(`.droppable-zone[data-classe="${action.oldClasse}"]`);
+    
+    if (card && oldZone) {
+      // Insérer à l'ancienne position si possible
+      if (action.oldIndex < oldZone.children.length) {
+        oldZone.insertBefore(card, oldZone.children[action.oldIndex]);
+      } else {
+        oldZone.appendChild(card);
+      }
+    }
+  } else if (action.type === 'swap') {
+    performSwap(action.id2, action.id1); // Swap inverse
+    STATE.history.pop(); // Enlever le swap ajouté par performSwap
+  }
+  
+  updateUndoRedoButtons();
+  updateAllColumnStats();
+}
+
+function redo() {
+  if (STATE.future.length === 0) return;
+  
+  const action = STATE.future.pop();
+  
+  if (action.type === 'move') {
+    const card = document.querySelector(`.student-card[data-id="${action.eleveId}"]`);
+    const newZone = document.querySelector(`.droppable-zone[data-classe="${action.newClasse}"]`);
+    
+    if (card && newZone) {
+      if (action.newIndex < newZone.children.length) {
+        newZone.insertBefore(card, newZone.children[action.newIndex]);
+      } else {
+        newZone.appendChild(card);
+      }
+    }
+    STATE.history.push(action);
+  } else if (action.type === 'swap') {
+    performSwap(action.id1, action.id2);
+  }
+  
+  updateUndoRedoButtons();
+  updateAllColumnStats();
+}
+
+// ========== MODE ADMIN ==========
+function toggleAdminMode() {
+  if (!STATE.adminMode) {
+    // Demander le mot de passe
+    const password = prompt('Entrez le mot de passe administrateur :');
+    if (password === CONFIG.adminPassword) {
+      STATE.adminMode = true;
+      document.getElementById('btnAdmin').classList.add('active');
+      document.getElementById('btnAdmin').innerHTML = '<i class="fas fa-lock"></i> Admin ON';
+      toast('Mode administrateur activé - Toutes les règles sont désactivées', 'warning');
+    } else {
+      toast('Mot de passe incorrect', 'error');
+    }
+  } else {
+    STATE.adminMode = false;
+    document.getElementById('btnAdmin').classList.remove('active');
+    document.getElementById('btnAdmin').innerHTML = '<i class="fas fa-unlock-alt"></i> Admin';
+    toast('Mode administrateur désactivé', 'info');
+  }
+}
+
+// ========== RECHERCHE ==========
+function setupSearch() {
+  const searchInput = document.getElementById('search');
+  
+  searchInput.addEventListener('input', (e) => {
+    const term = e.target.value.toLowerCase();
+    STATE.searchTerm = term;
+    
+    document.querySelectorAll('.student-card').forEach(card => {
+      const fullName = card.querySelector('.student-fullname').textContent.toLowerCase();
+      const match = !term || fullName.includes(term);
+      
+      card.style.display = match ? '' : 'none';
+      card.classList.toggle('search-highlight', match && term);
+    });
+  });
+}
+
+// ========== TOAST NOTIFICATIONS ==========
+function toast(message, type = 'info') {
+  const icons = {
+    info: 'fa-info-circle',
+    success: 'fa-check-circle',
+    error: 'fa-exclamation-circle',
+    warning: 'fa-exclamation-triangle'
+  };
+  
+  const toast = document.createElement('div');
+  toast.className = `toast ${type} fixed bottom-4 right-4 z-50 fade-in`;
+  toast.innerHTML = `
+    <i class="fas ${icons[type]} text-lg"></i>
+    <span>${message}</span>
+  `;
+  
+  document.body.appendChild(toast);
+  
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transition = 'opacity 0.3s ease-out';
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+// ========== EXPORT DE LA DISPOSITION ==========
+function exportDisposition() {
+  const result = {};
+  
+  document.querySelectorAll('.class-column').forEach(column => {
+    const classe = column.querySelector('.classe-name').textContent;
+    const ids = Array.from(column.querySelectorAll('.student-card')).map(card => card.dataset.id);
+    result[classe] = ids;
+  });
+  
+  return result;
+}
+
+// ========== EXPORT EXCEL ==========
+window.exportExcel = function() {
+  const wb = XLSX.utils.book_new();
+  
+  // Feuille de répartition
+  const data = [];
+  document.querySelectorAll('.class-column').forEach(column => {
+    const classe = column.querySelector('.classe-name').textContent;
+    const cards = Array.from(column.querySelectorAll('.student-card'));
+    
+    cards.forEach(card => {
+      const eleve = STATE.students[card.dataset.id];
+      data.push({
+        Classe: classe,
+        Nom: eleve.nom,
+        Prénom: eleve.prenom,
+        Sexe: eleve.sexe,
+        LV2: eleve.lv2,
+        Option: eleve.opt,
+        Dissociation: eleve.disso ? `D${eleve.disso}` : '',
+        Association: eleve.asso ? `A${eleve.asso}` : '',
+        'Score COM': eleve.scores.C,
+        'Score TRA': eleve.scores.T,
+        'Score PART': eleve.scores.P,
+        'Score ABS': eleve.scores.A,
+        'Classe origine': eleve.source,
+        Mobilité: eleve.mobilite
+      });
+    });
+  });
+  
+  const ws = XLSX.utils.json_to_sheet(data);
+  XLSX.utils.book_append_sheet(wb, ws, "Répartition");
+  
+  // Feuille de statistiques
+  const stats = [];
+  document.querySelectorAll('.class-column').forEach(column => {
+    const classe = column.querySelector('.classe-name').textContent;
+    const count = column.querySelector('.count').textContent;
+    const countF = column.querySelector('.count-f').textContent;
+    const countM = column.querySelector('.count-m').textContent;
+    
+    stats.push({
+      Classe: classe,
+      'Total élèves': count,
+      Filles: countF,
+      Garçons: countM,
+      'Ratio F/M': `${Math.round(countF/count*100)}% / ${Math.round(countM/count*100)}%`
+    });
+  });
+  
+  const wsStats = XLSX.utils.json_to_sheet(stats);
+  XLSX.utils.book_append_sheet(wb, wsStats, "Statistiques");
+  
+  // Télécharger
+  const niveau = STATE.niveau.replace('°', 'e') || 'classes';
+  XLSX.writeFile(wb, `repartition_${niveau}_${new Date().toISOString().split('T')[0]}.xlsx`);
+  
+  toast('Export Excel généré avec succès', 'success');
+  closeExportModal();
+}
+
+// ========== EXPORT PDF ==========
+window.exportPDF = async function() {
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF('p', 'mm', 'a4');
+  
+  // Titre
+  pdf.setFontSize(20);
+  pdf.text(`Répartition des Classes - ${STATE.niveau}`, 105, 20, { align: 'center' });
+  
+  // Date
+  pdf.setFontSize(12);
+  pdf.text(new Date().toLocaleDateString('fr-FR'), 105, 30, { align: 'center' });
+  
+  let yPos = 50;
+  
+  // Pour chaque classe
+  document.querySelectorAll('.class-column').forEach((column, index) => {
+    if (yPos > 250) {
+      pdf.addPage();
+      yPos = 20;
+    }
+    
+    const classe = column.querySelector('.classe-name').textContent;
+    const count = column.querySelector('.count').textContent;
+    const countF = column.querySelector('.count-f').textContent;
+    const countM = column.querySelector('.count-m').textContent;
+    
+    // Titre de la classe
+    pdf.setFontSize(16);
+    pdf.setTextColor(91, 33, 182); // Primary color
+    pdf.text(classe, 20, yPos);
+    
+    // Stats
+    pdf.setFontSize(10);
+    pdf.setTextColor(0, 0, 0);
+    pdf.text(`Total: ${count} élèves (${countF} filles, ${countM} garçons)`, 60, yPos);
+    
+    yPos += 10;
+    
+    // Liste des élèves
+    const cards = Array.from(column.querySelectorAll('.student-card'));
+    cards.forEach((card, i) => {
+      if (yPos > 270) {
+        pdf.addPage();
+        yPos = 20;
+      }
+      
+      const eleve = STATE.students[card.dataset.id];
+      const text = `${i + 1}. ${eleve.nom} ${eleve.prenom} - ${eleve.lv2}${eleve.opt ? '/' + eleve.opt : ''}`;
+      pdf.text(text, 25, yPos);
+      yPos += 5;
+    });
+    
+    yPos += 10;
+  });
+  
+  // Ajouter les graphiques si le panel stats est ouvert
+  if (!document.getElementById('statsPanel').classList.contains('translate-x-full')) {
+    pdf.addPage();
+    pdf.setFontSize(16);
+    pdf.text('Statistiques', 105, 20, { align: 'center' });
+    
+    // Capturer les graphiques
+    const canvas1 = document.getElementById('chartStacked');
+    if (canvas1) {
+      const imgData1 = canvas1.toDataURL('image/png');
+      pdf.addImage(imgData1, 'PNG', 20, 40, 170, 80);
+    }
+    
+    const canvas2 = document.getElementById('chartDetailed');
+    if (canvas2) {
+      const imgData2 = canvas2.toDataURL('image/png');
+      pdf.addImage(imgData2, 'PNG', 20, 130, 170, 80);
+    }
+  }
+  
+  const niveau = STATE.niveau.replace('°', 'e') || 'classes';
+  pdf.save(`repartition_${niveau}_${new Date().toISOString().split('T')[0]}.pdf`);
+  
+  toast('Export PDF généré avec succès', 'success');
+  closeExportModal();
+}
+
+// ========== COMPARAISON AVANT/APRÈS ==========
+window.showComparison = function() {
+  if (!STATE.originalData) {
+    toast('Aucune donnée de comparaison disponible', 'warning');
+    return;
+  }
+  
+  // Créer une modal de comparaison
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-content" style="max-width: 1200px;">
+      <div class="modal-header">
+        <h2 class="text-xl font-bold">Comparaison avant/après répartition</h2>
+        <button onclick="this.closest('.modal').remove()" class="text-gray-400 hover:text-gray-600">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="comparison-container">
+          <div class="comparison-side">
+            <h3>État initial</h3>
+            <div id="comparisonBefore"></div>
+          </div>
+          <div class="comparison-side">
+            <h3>État actuel</h3>
+            <div id="comparisonAfter"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+  
+  // Remplir les données
+  const beforeContainer = modal.querySelector('#comparisonBefore');
+  const afterContainer = modal.querySelector('#comparisonAfter');
+  
+  // État initial
+  STATE.originalData.forEach(group => {
+    const div = document.createElement('div');
+    div.className = 'mb-4';
+    div.innerHTML = `
+      <h4 class="font-bold">${group.classe}</h4>
+      <p>Total: ${group.eleves.length} élèves</p>
+      <p>F/M: ${group.eleves.filter(e => e.sexe === 'F').length}/${group.eleves.filter(e => e.sexe === 'M').length}</p>
+    `;
+    beforeContainer.appendChild(div);
+  });
+  
+  // État actuel
+  document.querySelectorAll('.class-column').forEach(column => {
+    const classe = column.querySelector('.classe-name').textContent;
+    const count = column.querySelector('.count').textContent;
+    const countF = column.querySelector('.count-f').textContent;
+    const countM = column.querySelector('.count-m').textContent;
+    
+    const div = document.createElement('div');
+    div.className = 'mb-4';
+    div.innerHTML = `
+      <h4 class="font-bold">${classe}</h4>
+      <p>Total: ${count} élèves</p>
+      <p>F/M: ${countF}/${countM}</p>
+    `;
+    afterContainer.appendChild(div);
+  });
+  
+  closeExportModal();
+}
+
+// ========== MODAL EXPORT ==========
+window.closeExportModal = function() {
+  document.getElementById('exportModal').classList.add('hidden');
+  document.getElementById('overlay').classList.add('hidden');
+  document.getElementById('overlay').classList.remove('active');
+}
+
+// ========== ÉDITION DES RÈGLES ==========
+function openRulesModal() {
+  const container = document.getElementById('rulesContainer');
+  container.innerHTML = '';
+  
+  // Pour chaque classe
+  Object.keys(STATE.rules).forEach(classe => {
+    const rule = STATE.rules[classe];
+    
+    const div = document.createElement('div');
+    div.className = 'mb-6 p-4 border rounded-lg';
+    div.innerHTML = `
+      <h3 class="font-bold text-lg mb-3">${classe}</h3>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="form-group">
+          <label class="form-label">Capacité maximale</label>
+          <input type="number" class="form-control" 
+            data-classe="${classe}" 
+            data-field="capacity" 
+            value="${rule.capacity || 28}" 
+            min="1" max="35">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Quotas (format: OPT=nombre)</label>
+          <textarea class="form-control" 
+            data-classe="${classe}" 
+            data-field="quotas" 
+            rows="3">${Object.entries(rule.quotas || {}).map(([k, v]) => `${k}=${v}`).join(', ')}</textarea>
+        </div>
+      </div>
+    `;
+    
+    container.appendChild(div);
+  });
+  
+  document.getElementById('rulesModal').classList.remove('hidden');
+  document.getElementById('overlay').classList.remove('hidden');
+  document.getElementById('overlay').classList.add('active');
+}
+
+window.closeRulesModal = function() {
+  document.getElementById('rulesModal').classList.add('hidden');
+  document.getElementById('overlay').classList.add('hidden');
+  document.getElementById('overlay').classList.remove('active');
+}
+
+window.saveRules = async function() {
+  const newRules = {};
+  
+  // Collecter les nouvelles règles
+  document.querySelectorAll('#rulesContainer input, #rulesContainer textarea').forEach(input => {
+    const classe = input.dataset.classe;
+    const field = input.dataset.field;
+    
+    if (!newRules[classe]) {
+      newRules[classe] = { capacity: 28, quotas: {} };
+    }
+    
+    if (field === 'capacity') {
+      newRules[classe].capacity = parseInt(input.value) || 28;
+    } else if (field === 'quotas') {
+      // Parser les quotas
+      const quotasStr = input.value;
+      quotasStr.split(',').forEach(pair => {
+        const [opt, val] = pair.split('=').map(s => s.trim());
+        if (opt && val) {
+          newRules[classe].quotas[opt.toUpperCase()] = parseInt(val) || 0;
+        }
+      });
+    }
+  });
+  
+  // Mettre à jour l'état
+  STATE.rules = newRules;
+  
+  // Sauvegarder en backend
+  try {
+    const result = await gsRun('updateStructureRules', newRules);
+    if (result.success) {
+      toast('Règles mises à jour avec succès', 'success');
+      closeRulesModal();
+    } else {
+      toast('Erreur lors de la mise à jour des règles', 'error');
+    }
+  } catch (error) {
+    console.error('Erreur:', error);
+    toast('Erreur lors de la mise à jour des règles', 'error');
+  }
+}
+
+// ========== GRAPHIQUES ==========
+function initCharts() {
+  const statsContent = document.getElementById('statsContent');
+  
+  // HTML COMPLET avec tous les graphiques existants + nouveaux
+  statsContent.innerHTML = `
+    <div class="mb-2">
+      <div class="flex gap-2 mb-2">
+        <button onclick="switchChart('COM')" class="px-3 py-1 text-xs rounded font-semibold bg-green-500 text-white" id="btnCOM">COM</button>
+        <button onclick="switchChart('TRA')" class="px-3 py-1 text-xs rounded font-semibold bg-gray-300" id="btnTRA">TRA</button>
+        <button onclick="switchChart('PART')" class="px-3 py-1 text-xs rounded font-semibold bg-gray-300" id="btnPART">PART</button>
+        <button onclick="switchChart('ABS')" class="px-3 py-1 text-xs rounded font-semibold bg-gray-300" id="btnABS">ABS</button>
+      </div>
+    </div>
+    
+    <div class="chart-container" style="padding: 10px; margin-bottom: 10px;">
+      <h3 class="chart-title text-sm">Distribution - <span id="scoreType">Comportement</span></h3>
+      <canvas id="chartStacked" style="max-height: 150px;"></canvas>
+    </div>
+    
+    <div class="chart-container" style="padding: 10px; margin-bottom: 10px;">
+      <h3 class="chart-title text-sm">Moyennes par classe</h3>
+      <canvas id="chartDetailed" style="max-height: 150px;"></canvas>
+    </div>
+    
+    <div class="grid grid-cols-2 gap-2">
+      <div class="chart-container" style="padding: 10px;">
+        <h3 class="chart-title text-sm">Répartition LV2</h3>
+        <canvas id="chartLV2" style="max-height: 120px;"></canvas>
+      </div>
+      
+      <div class="chart-container" style="padding: 10px;">
+        <h3 class="chart-title text-sm">Options</h3>
+        <canvas id="chartOptions" style="max-height: 120px;"></canvas>
+      </div>
+    </div>
+    
+    <div class="chart-container" style="padding: 10px; margin-top: 10px;">
+      <h3 class="chart-title text-sm">Statistiques globales</h3>
+      <div id="globalStats" class="text-xs"></div>
+    </div>
+    
+    <!-- ========== NOUVEAUX AJOUTS EN BAS ========== -->
+    
+    <!-- Métriques globales -->
+<div class="grid grid-cols-4 gap-3 mb-4 mt-4">
+  <div class="stats-metric">
+    <div class="metric-value" id="totalStudentsMetric">0</div>
+    <div class="metric-label">Élèves</div>
+  </div>
+  <div class="stats-metric">
+    <div class="metric-value" id="genderBalanceMetric">50% F</div>
+    <div class="metric-label">Ratio Filles</div>
+  </div>
+  <div class="stats-metric">
+    <div class="metric-value" id="avgClassSizeMetric">0</div>
+    <div class="metric-label">Moy/Classe</div>
+  </div>
+  <div class="stats-metric">
+    <div class="metric-value" id="conformityScoreMetric">✅ OK</div>
+    <div class="metric-label">Problèmes</div>
+  </div>
+</div>
+    
+    <!-- Nouveau graphique LV2 détaillé -->
+    <div class="chart-container" style="padding: 10px; margin-bottom: 10px;">
+      <h3 class="chart-title text-sm">
+        <i class="fas fa-language text-purple-500"></i>
+        Répartition LV2 par Classe
+      </h3>
+      <canvas id="chartLV2Details" style="max-height: 180px;"></canvas>
+    </div>
+    
+    <!-- Widget Conformité -->
+<div class="chart-container" style="padding: 10px;">
+  <h3 class="chart-title text-sm">
+    <i class="fas fa-dashboard text-green-500"></i>
+    Tableau de Bord des Classes
+  </h3>
+  <div id="conformityGrid" class="conformity-grid">
+    <!-- Tableau de bord visuel -->
+  </div>
+</div>
+    
+    <!-- Actions suggérées -->
+<div class="chart-container" style="padding: 10px; margin-top: 10px;">
+  <h3 class="chart-title text-sm">
+    <i class="fas fa-lightbulb text-yellow-500"></i>
+    Actions Suggérées
+  </h3>
+  <div id="balanceIndicators">
+    <!-- Suggestions concrètes -->
+  </div>
+</div>  
+
+    <!-- Indicateurs -->
+    <div class="chart-container" style="padding: 10px; margin-top: 10px;">
+      <h3 class="chart-title text-sm">
+        <i class="fas fa-balance-scale text-blue-500"></i>
+        Indicateurs d'Équilibrage
+      </h3>
+      <div id="balanceIndicators">
+        <!-- Généré dynamiquement -->
+      </div>
+    </div>
+  `;
+  
+  // Chart 1 : Distribution empilée par classe
+  const ctx1 = document.getElementById('chartStacked').getContext('2d');
+  chartCommunication = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: [],
+      datasets: [
+        { label: '1', data: [], backgroundColor: '#dc2626', stack: 'Stack 0' },
+        { label: '2', data: [], backgroundColor: '#fbbf24', stack: 'Stack 0' },
+        { label: '3', data: [], backgroundColor: '#22c55e', stack: 'Stack 0' },
+        { label: '4', data: [], backgroundColor: '#15803d', stack: 'Stack 0' }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { 
+          stacked: true,
+          ticks: { font: { size: 10 } }
+        },
+        y: { 
+          stacked: true, 
+          beginAtZero: true,
+          ticks: { font: { size: 10 } }
+        }
+      },
+      plugins: {
+        legend: { 
+          display: true,
+          position: 'right',
+          labels: { 
+            boxWidth: 12,
+            font: { size: 10 }
+          }
+        },
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              return `Score ${context.datasetIndex + 1}: ${context.parsed.y}`;
+            }
+          }
+        }
+      }
+    }
+  });
+  
+  // Chart 2 : Distribution par critères
+  const ctx2 = document.getElementById('chartDetailed').getContext('2d');
+  chartDistribution = new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: [],
+      datasets: [
+        { label: 'COM', data: [], backgroundColor: '#10b981' },
+        { label: 'TRA', data: [], backgroundColor: '#3b82f6' },
+        { label: 'PART', data: [], backgroundColor: '#f59e0b' },
+        { label: 'ABS', data: [], backgroundColor: '#ef4444' }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { ticks: { font: { size: 10 } } },
+        y: { 
+          beginAtZero: true,
+          max: 4,
+          ticks: { font: { size: 10 } }
+        }
+      },
+      plugins: {
+        legend: { 
+          position: 'bottom',
+          labels: { 
+            boxWidth: 10,
+            font: { size: 10 }
+          }
+        }
+      }
+    }
+  });
+  
+  // Chart 3 : Distribution LV2
+  const ctx3 = document.getElementById('chartLV2').getContext('2d');
+  chartLV2 = new Chart(ctx3, {
+    type: 'doughnut',
+    data: {
+      labels: [],
+      datasets: [{
+        data: [],
+        backgroundColor: ['#dc2626', '#059669', '#2563eb', '#7c3aed', '#d97706']
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { 
+          position: 'bottom',
+          labels: { 
+            boxWidth: 10,
+            font: { size: 10 }
+          }
+        }
+      }
+    }
+  });
+  
+  // Chart 4 : Distribution Options
+  const ctx4 = document.getElementById('chartOptions').getContext('2d');
+  chartOptions = new Chart(ctx4, {
+    type: 'bar',
+    data: {
+      labels: [],
+      datasets: [{
+        label: 'Élèves',
+        data: [],
+        backgroundColor: '#8b5cf6'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: 'y',
+      scales: {
+        x: { 
+          beginAtZero: true,
+          ticks: { font: { size: 10 } }
+        },
+        y: { ticks: { font: { size: 10 } } }
+      },
+      plugins: {
+        legend: { display: false }
+      }
+    }
+  });
+  
+  // ========== NOUVEAU GRAPHIQUE LV2 DÉTAILLÉ ==========
+  window.chartLV2Details = null;
+  const ctx5 = document.getElementById('chartLV2Details');
+  if (ctx5) {
+    window.chartLV2Details = new Chart(ctx5.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: [],
+        datasets: []
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { 
+            stacked: true,
+            ticks: { font: { size: 10 } }
+          },
+          y: { 
+            stacked: true,
+            beginAtZero: true,
+            ticks: { font: { size: 10 } }
+          }
+        },
+        plugins: {
+          legend: { 
+            position: 'bottom',
+            labels: { 
+              boxWidth: 12,
+              font: { size: 10 }
+            }
+          }
+        }
+      }
+    });
+  }
+  
+  // Initialiser avec COM
+  updateCharts('COM');
+}
+
+// Variable globale pour le type de score actuel
+let currentScoreType = 'COM';
+
+// Fonction pour changer de graphique
+window.switchChart = function(type) {
+  currentScoreType = type;
+  
+  // Mettre à jour les boutons
+  ['COM', 'TRA', 'PART', 'ABS'].forEach(t => {
+    const btn = document.getElementById(`btn${t}`);
+    if (t === type) {
+      btn.classList.remove('bg-gray-300');
+      btn.classList.add('bg-green-500', 'text-white');
+    } else {
+      btn.classList.remove('bg-green-500', 'text-white');
+      btn.classList.add('bg-gray-300');
+    }
+  });
+  
+  // Mettre à jour le titre
+  const titles = {
+    'COM': 'Comportement',
+    'TRA': 'Travail',
+    'PART': 'Participation',
+    'ABS': 'Absentéisme'
+  };
+  document.getElementById('scoreType').textContent = titles[type];
+  
+  // Mettre à jour les graphiques
+  updateCharts(type);
+}
+
+function updateCharts(scoreType = null) {
+  if (!scoreType) scoreType = currentScoreType;
+  
+  // Collecter les données par classe
+  const dataByClass = {};
+  const classes = [];
+  const lv2Count = {};
+  const optionCount = {};
+  
+  document.querySelectorAll('.class-column').forEach(column => {
+    const classe = column.querySelector('.classe-name').textContent;
+    classes.push(classe);
+    const cards = Array.from(column.querySelectorAll('.student-card'));
+    
+    dataByClass[classe] = {
+      total: cards.length,
+      scores: { 
+        COM: [0,0,0,0], 
+        TRA: [0,0,0,0], 
+        PART: [0,0,0,0],
+        ABS: [0,0,0,0]
+      },
+      averages: { COM: 0, TRA: 0, PART: 0, ABS: 0 }
+    };
+    
+    cards.forEach(card => {
+      const eleve = STATE.students[card.dataset.id];
+      if (!eleve) return;
+      
+      // Compter les scores pour le graphique empilé
+      const scoreMap = {
+        'COM': eleve.scores.C,
+        'TRA': eleve.scores.T,
+        'PART': eleve.scores.P,
+        'ABS': eleve.scores.A
+      };
+      
+      const score = scoreMap[scoreType];
+      if (score > 0) {
+        dataByClass[classe].scores[scoreType][score - 1]++;
+      }
+      
+      // Calculer les moyennes pour tous les critères
+      if (eleve.scores.C > 0) dataByClass[classe].averages.COM += eleve.scores.C;
+      if (eleve.scores.T > 0) dataByClass[classe].averages.TRA += eleve.scores.T;
+      if (eleve.scores.P > 0) dataByClass[classe].averages.PART += eleve.scores.P;
+      if (eleve.scores.A > 0) dataByClass[classe].averages.ABS += eleve.scores.A;
+      
+      // Compter LV2 et options
+      if (eleve.lv2) {
+        lv2Count[eleve.lv2] = (lv2Count[eleve.lv2] || 0) + 1;
+      }
+      if (eleve.opt) {
+        optionCount[eleve.opt] = (optionCount[eleve.opt] || 0) + 1;
+      }
+    });
+    
+    // Calculer les moyennes
+    const total = cards.length || 1;
+    dataByClass[classe].averages.COM /= total;
+    dataByClass[classe].averages.TRA /= total;
+    dataByClass[classe].averages.PART /= total;
+    dataByClass[classe].averages.ABS /= total;
+  });
+  
+  // Mettre à jour Chart 1 (Distribution empilée)
+  const sortedClasses = classes.sort();
+  chartCommunication.data.labels = sortedClasses;
+  
+  // Mettre à jour les datasets pour le score sélectionné
+  for (let i = 0; i < 4; i++) {
+    chartCommunication.data.datasets[i].data = sortedClasses.map(c => 
+      dataByClass[c].scores[scoreType][i]
+    );
+  }
+  
+  chartCommunication.update();
+  
+  // Mettre à jour Chart 2 (Moyennes par critère)
+  chartDistribution.data.labels = sortedClasses;
+  chartDistribution.data.datasets[0].data = sortedClasses.map(c => 
+    Math.round(dataByClass[c].averages.COM * 100) / 100
+  );
+  chartDistribution.data.datasets[1].data = sortedClasses.map(c => 
+    Math.round(dataByClass[c].averages.TRA * 100) / 100
+  );
+  chartDistribution.data.datasets[2].data = sortedClasses.map(c => 
+    Math.round(dataByClass[c].averages.PART * 100) / 100
+  );
+  chartDistribution.data.datasets[3].data = sortedClasses.map(c => 
+    Math.round(dataByClass[c].averages.ABS * 100) / 100
+  );
+  
+  chartDistribution.update();
+  
+  // Mettre à jour Chart 3 (LV2)
+  chartLV2.data.labels = Object.keys(lv2Count);
+  chartLV2.data.datasets[0].data = Object.values(lv2Count);
+  chartLV2.update();
+  
+  // Mettre à jour Chart 4 (Options)
+  chartOptions.data.labels = Object.keys(optionCount);
+  chartOptions.data.datasets[0].data = Object.values(optionCount);
+  chartOptions.update();
+  
+  // Statistiques globales
+  let globalTotals = { eleves: 0, filles: 0, garcons: 0 };
+  let globalScores = { COM: 0, TRA: 0, PART: 0, ABS: 0 };
+  let scoreCounts = { COM: 0, TRA: 0, PART: 0, ABS: 0 };
+  
+  document.querySelectorAll('.student-card').forEach(card => {
+    const eleve = STATE.students[card.dataset.id];
+    if (eleve) {
+      globalTotals.eleves++;
+      if (eleve.sexe === 'F') globalTotals.filles++;
+      else globalTotals.garcons++;
+      
+      if (eleve.scores.C > 0) { globalScores.COM += eleve.scores.C; scoreCounts.COM++; }
+      if (eleve.scores.T > 0) { globalScores.TRA += eleve.scores.T; scoreCounts.TRA++; }
+      if (eleve.scores.P > 0) { globalScores.PART += eleve.scores.P; scoreCounts.PART++; }
+      if (eleve.scores.A > 0) { globalScores.ABS += eleve.scores.A; scoreCounts.ABS++; }
+    }
+  });
+  
+  const globalStatsHtml = `
+    <p><strong>Total élèves :</strong> ${globalTotals.eleves}</p>
+    <p><strong>Répartition :</strong> ${globalTotals.filles} filles (${Math.round(globalTotals.filles/globalTotals.eleves*100)}%) / ${globalTotals.garcons} garçons (${Math.round(globalTotals.garcons/globalTotals.eleves*100)}%)</p>
+    <p class="mt-2"><strong>Moyennes globales :</strong></p>
+    <ul>
+      <li>Comportement : ${scoreCounts.COM > 0 ? (globalScores.COM / scoreCounts.COM).toFixed(2) : 'N/A'}</li>
+      <li>Travail : ${scoreCounts.TRA > 0 ? (globalScores.TRA / scoreCounts.TRA).toFixed(2) : 'N/A'}</li>
+      <li>Participation : ${scoreCounts.PART > 0 ? (globalScores.PART / scoreCounts.PART).toFixed(2) : 'N/A'}</li>
+      <li>Absences : ${scoreCounts.ABS > 0 ? (globalScores.ABS / scoreCounts.ABS).toFixed(2) : 'N/A'}</li>
+    </ul>
+  `;
+  
+  document.getElementById('globalStats').innerHTML = globalStatsHtml;
+  
+  // ========== MISE À JOUR DES NOUVEAUX WIDGETS ==========
+  updateNewMetrics();
+  updateLV2Details();
+  updateConformityGrid();
+  updateBalanceIndicators();
+}
+
+// CORRECTION PROBLÈME 5 : MODE SOMBRE
+function toggleDarkMode() {
+  STATE.darkMode = !STATE.darkMode;
+  document.body.classList.toggle('dark-mode');
+  
+  const btnDarkMode = document.getElementById('btnDarkMode');
+  if (STATE.darkMode) {
+    btnDarkMode.innerHTML = '<i class="fas fa-sun"></i>';
+  } else {
+    btnDarkMode.innerHTML = '<i class="fas fa-moon"></i>';
+  }
+  
+  // Sauvegarder la préférence
+  try {
+    localStorage.setItem('darkMode', STATE.darkMode);
+  } catch (e) {
+    console.log('localStorage non disponible');
+  }
+  
+  toast(STATE.darkMode ? 'Mode sombre activé' : 'Mode clair activé', 'info');
+}
+
+// CORRECTION PROBLÈME 6 : MODE ZOOM
+function toggleZoom() {
+  STATE.zoomMode = !STATE.zoomMode;
+  document.body.classList.toggle('zoom-cards');
+  
+  const btnZoom = document.getElementById('btnZoom');
+  if (STATE.zoomMode) {
+    btnZoom.innerHTML = '<i class="fas fa-search-minus"></i>';
+    toast('Mode zoom activé', 'info');
+  } else {
+    btnZoom.innerHTML = '<i class="fas fa-search-plus"></i>';
+    toast('Mode zoom désactivé', 'info');
+  }
+}
+
+// ========== PLEIN ÉCRAN STATS ==========
+function toggleFullscreenStats() {
+  STATE.fullscreenStats = !STATE.fullscreenStats;
+  document.body.classList.toggle('fullscreen-stats');
+  
+  const btnFullscreen = document.getElementById('btnFullscreen');
+  if (STATE.fullscreenStats) {
+    btnFullscreen.innerHTML = '<i class="fas fa-compress"></i>';
+  } else {
+    btnFullscreen.innerHTML = '<i class="fas fa-expand"></i>';
+  }
+  
+  // Forcer la mise à jour des graphiques
+  setTimeout(() => {
+    if (chartCommunication) chartCommunication.resize();
+    if (chartDistribution) chartDistribution.resize();
+    if (chartLV2) chartLV2.resize();
+    if (chartOptions) chartOptions.resize();
+  }, 300);
+}
+
+// ========== MODE ANCRÉ ==========
+function toggleAnchoredStats() {
+  STATE.anchoredStats = !STATE.anchoredStats;
+  const statsPanel = document.getElementById('statsPanel');
+  
+  if (STATE.anchoredStats) {
+    statsPanel.classList.add('anchored');
+    document.getElementById('btnAnchor').classList.add('active');
+    toast('Panel statistiques ancré', 'info');
+  } else {
+    statsPanel.classList.remove('anchored');
+    document.getElementById('btnAnchor').classList.remove('active');
+    toast('Panel statistiques flottant', 'info');
+  }
+}
+
+// ========== RACCOURCIS CLAVIER ==========
+function setupKeyboardShortcuts() {
+  document.addEventListener('keydown', (e) => {
+    // Ignorer si on est dans un input
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    
+    // Ctrl+Z : Annuler
+    if (e.ctrlKey && e.key === 'z') {
+      e.preventDefault();
+      undo();
+    }
+    
+    // Ctrl+Y : Refaire
+    if (e.ctrlKey && e.key === 'y') {
+      e.preventDefault();
+      redo();
+    }
+    
+    // S : Mode swap
+    if (e.key === 's' && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      toggleSwapMode();
+    }
+    
+    // T : Statistiques
+    if (e.key === 't' && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      document.getElementById('btnStats').click();
+    }
+    
+    // D : Mode sombre
+    if (e.key === 'd' && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      toggleDarkMode();
+    }
+    
+    // F : Plein écran stats (si panel ouvert)
+    if (e.key === 'f' && !e.ctrlKey && !e.altKey) {
+      if (!document.getElementById('statsPanel').classList.contains('translate-x-full')) {
+        e.preventDefault();
+        toggleFullscreenStats();
+      }
+    }
+    
+    // Ctrl+F : Recherche
+    if (e.ctrlKey && e.key === 'f') {
+      e.preventDefault();
+      document.getElementById('search').focus();
+    }
+    
+    // ? : Aide
+    if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+      e.preventDefault();
+      toggleKeyboardHelp();
+    }
+    
+    // Échap : Fermer les modals
+    if (e.key === 'Escape') {
+      // Fermer stats si ouvert
+      if (!document.getElementById('statsPanel').classList.contains('translate-x-full')) {
+        const panel = document.getElementById('statsPanel');
+        panel.classList.add('translate-x-full');
+        
+        setTimeout(() => {
+          document.body.classList.remove('stats-open');
+        }, 300);
+      }
+      
+      // Fermer autres modals
+      document.querySelectorAll('.modal:not(.hidden)').forEach(modal => {
+        modal.classList.add('hidden');
+      });
+      
+      document.getElementById('overlay').classList.add('hidden');
+      document.getElementById('overlay').classList.remove('active');
+    }
+  });
+}
+
+// CORRECTION PROBLÈME 7 : RACCOURCIS CLAVIER
+function toggleKeyboardHelp() {
+  const help = document.getElementById('keyboardShortcuts');
+  help.classList.toggle('hidden');
+  
+  if (!help.classList.contains('hidden')) {
+    toast('Raccourcis clavier affichés', 'info');
+  }
+}
+
+// ========== MAPPAGE DES BOUTONS ==========
+function setupEventListeners() {
+  // Bouton rafraîchir
+  document.getElementById('btnRefresh').addEventListener('click', attemptRefresh);
+  
+  document.getElementById('btnSwap').addEventListener('click', toggleSwapMode);
+  document.getElementById('btnUndo').addEventListener('click', undo);
+  document.getElementById('btnRedo').addEventListener('click', redo);
+  document.getElementById('btnAdmin').addEventListener('click', toggleAdminMode);
+  document.getElementById('btnSuggestSwaps').addEventListener('click', showSwapSuggestions);
+  document.getElementById('btnSimpleView').addEventListener('click', toggleSimpleView);
+  
+  // CORRECTION PROBLÈME 4 : Stats sans overlay bloquant
+ document.getElementById('btnStats').addEventListener('click', () => {
+    const panel = document.getElementById('statsPanel');
+    
+    // Animation synchronisée
+    requestAnimationFrame(() => {
+      // 1. Définir la largeur du panneau AVANT de l'afficher
+      const panelWidth = 600; // Largeur par défaut
+      document.documentElement.style.setProperty('--stats-width', panelWidth + 'px');
+      
+      // 2. Ajouter la classe pour préparer la grille
+      document.body.classList.add('stats-open');
+      
+      // 3. Afficher le panneau avec animation
+      setTimeout(() => {
+        panel.classList.remove('translate-x-full');
+        updateCharts();
+      }, 50);
+    });
+  });
+  
+  // Export
+  document.getElementById('btnExport').addEventListener('click', () => {
+    document.getElementById('exportModal').classList.remove('hidden');
+    document.getElementById('overlay').classList.remove('hidden');
+    document.getElementById('overlay').classList.add('active');
+  });
+  
+  // Sauvegarde
+  document.getElementById('btnSave').addEventListener('click', async () => {
+    const disposition = exportDisposition();
+    const res = await gsRun('saveElevesSnapshot', disposition);
+    res?.success ? toast('Disposition sauvegardée', 'success')
+                 : toast('Erreur sauvegarde', 'error');
+  });
+  
+  // Édition des règles
+  document.getElementById('btnEditRules').addEventListener('click', openRulesModal);
+  
+  // Mode sombre
+  document.getElementById('btnDarkMode').addEventListener('click', toggleDarkMode);
+  
+  // Zoom
+  document.getElementById('btnZoom').addEventListener('click', toggleZoom);
+  
+  // Aide
+  document.getElementById('btnHelp').addEventListener('click', toggleKeyboardHelp);
+
+  // Fermeture du panneau statistiques
+document.getElementById('closeStats').addEventListener('click', () => {
+  const panel = document.getElementById('statsPanel');
+  panel.classList.add('translate-x-full');
+  
+  // Attendre la fin de l'animation avant de restaurer la grille
+  setTimeout(() => {
+    document.body.classList.remove('stats-open');
+  }, 300);
+});
+
+  // Boutons statistiques avancées
+  document.getElementById('btnFullscreen').addEventListener('click', toggleFullscreenStats);
+  document.getElementById('btnAnchor').addEventListener('click', toggleAnchoredStats);
+  
+  // Rendre le panel stats redimensionnable
+  makeResizable(document.getElementById('statsPanel'));
+}
+
+// ========== PANEL REDIMENSIONNABLE ==========
+function makeResizable(element) {
+  let isResizing = false;
+  let startX = 0;
+  let startWidth = 0;
+  
+  const handle = document.createElement('div');
+  handle.style.cssText = `
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    cursor: ew-resize;
+    background: transparent;
+  `;
+  
+  element.appendChild(handle);
+  
+  handle.addEventListener('mousedown', (e) => {
+    isResizing = true;
+    startX = e.clientX;
+    startWidth = element.offsetWidth;
+    document.body.style.cursor = 'ew-resize';
+  });
+  
+  document.addEventListener('mousemove', (e) => {
+    if (!isResizing) return;
+    
+    const diff = startX - e.clientX;
+    const newWidth = Math.min(Math.max(400, startWidth + diff), window.innerWidth * 0.8);
+    element.style.width = newWidth + 'px';
+    
+    // Mettre à jour la variable CSS pour adapter la grille
+    if (document.body.classList.contains('stats-open')) {
+      document.documentElement.style.setProperty('--stats-width', newWidth + 'px');
+    }
+  });
+  
+  document.addEventListener('mouseup', () => {
+    isResizing = false;
+    document.body.style.cursor = '';
+  });
+}
+
+// ========== AJUSTEMENT TAILLE DES CARTES ==========
+function resizeCards(){
+  document.querySelectorAll('.student-card').forEach(card=>{
+    const w = card.offsetWidth;
+    // Toujours retirer toutes les classes
+    card.classList.remove('card-sm','card-md','card-lg');
+    // Puis ajouter la classe appropriée
+    if     (w > 320) card.classList.add('card-lg');
+    else if(w > 240) card.classList.add('card-md');
+    else             card.classList.add('card-sm');
+  });
+}
+
+// ========== FONCTION D'INITIALISATION UNIVERSELLE ==========
+async function init() {
+  console.log('🚀 Init universelle...');
+
+  /* loader */
+  const board = document.getElementById('board');
+  board.innerHTML = `
+    <div class="col-span-full flex justify-center items-center h-64">
+      <div class="text-center">
+        <div class="spinner mx-auto mb-4"></div>
+        <p class="text-slate-600">Chargement des données...</p>
+      </div>
+    </div>`;
+
+  try {
+    /* données + règles */
+    const [data, rules] = await Promise.all([
+      gsRun('getElevesData'),
+      gsRun('getStructureRules')
+    ]);
+    
+    console.log('📊 Données reçues:', data);
+    console.log('📋 Règles reçues:', rules);
+    
+    // Vérification des données
+    if (!data || !Array.isArray(data) || data.length === 0) {
+      console.warn('⚠️ Aucune donnée trouvée');
+      showErrorState(
+        'Aucune classe trouvée dans votre Google Sheet.',
+        [
+          'Vérifiez que vos onglets se terminent par "TEST" (ex: 4°1TEST, 4°2TEST...)',
+          'Assurez-vous que vos onglets contiennent des données avec au moins les colonnes ID et NOM',
+          'Vérifiez que vos élèves ont bien un ID et un NOM renseignés',
+          'Essayez de rafraîchir avec le bouton "Actualiser"'
+        ]
+      );
+      return;
+    }
+    
+    // Détecter et afficher le niveau
+    STATE.niveau = detectNiveau(data);
+    document.getElementById('niveau-detected').textContent = STATE.niveau;
+    
+    STATE.data = data;
+    STATE.rules = rules || {};
+    STATE.aGroups = {};   // (re)build index associés
+    STATE.dGroups = {};
+    STATE.students = {}; // Reset
+    
+    // Construire l'index des élèves et groupes
+    let totalStudents = 0;
+    data.forEach(group => {
+      group.eleves
+           .filter(isValidStudent)        // ⬅️ ici
+           .forEach(e => {
+              STATE.students[e.id] = e;
+              totalStudents++;
+              if (e.asso)  (STATE.aGroups[`A${e.asso}`]  ??= []).push(e.id);
+              if (e.disso) (STATE.dGroups[`D${e.disso}`] ??= []).push(e.id);
+           });
+    });
+
+    console.log(`✅ ${totalStudents} élèves chargés`);
+    console.log(`📚 ${data.length} classes détectées`);
+    
+    if (totalStudents === 0) {
+      showErrorState(
+        'Aucun élève valide trouvé dans les onglets détectés.',
+        [
+          'Vérifiez que vos élèves ont bien un ID et un NOM renseignés',
+          'Vérifiez le format de vos colonnes (ID_ELEVE, NOM, PRENOM...)',
+          'Assurez-vous que vos données commencent à la ligne 2 (ligne 1 = en-têtes)'
+        ]
+      );
+      return;
+    }
+
+    /* interface : on se contente de créer les colonnes,
+     createClassColumn ajoute déjà les cartes */
+    board.innerHTML = '';
+    data.forEach(group => {
+      const col = createClassColumn(group.classe, group.eleves);
+      board.appendChild(col);
+    });
+
+     /* hooks & stats */
+    setupSearch();
+    setupEventListeners();
+    setupKeyboardShortcuts();
+    initCharts();
+    STATE.originalData = JSON.parse(JSON.stringify(data));   // pour comparaison
+    updateAllColumnStats();
+    resizeCards(); // Appliquer les classes adaptatives aux cartes
+    
+    // Charger les préférences utilisateur
+    try {
+      const savedDarkMode = localStorage.getItem('darkMode') === 'true';
+      if (savedDarkMode) {
+        toggleDarkMode();
+      }
+    } catch (e) {
+      console.log('localStorage non disponible');
+    }
+
+    toast(`Application prête ! ${totalStudents} élèves en ${data.length} classes (${STATE.niveau})`, 'success');
+    
+  } catch (error) {
+    console.error('💥 Erreur pendant l\'initialisation:', error);
+    showErrorState(
+      'Erreur lors du chargement des données depuis Google Sheets.',
+      [
+        'Vérifiez votre connexion internet',
+        'Assurez-vous que le script Google Apps Script est bien déployé',
+        'Vérifiez les permissions d\'accès à votre Google Sheet',
+        'Contactez l\'administrateur si le problème persiste'
+      ]
+    );
+  }
+}
+
+// ========== DÉMARRAGE ==========
+// ========== NOUVELLES FONCTIONS POUR STATS SUPPLÉMENTAIRES ==========
+
+function updateNewMetrics() {
+  // MÉTRIQUES CLAIRES ET UTILES
+  let totalStudents = 0;
+  let totalFemales = 0;
+  let classSizes = [];
+  let classesData = [];
+  
+  document.querySelectorAll('.class-column').forEach(column => {
+    const classe = column.querySelector('.classe-name').textContent;
+    const count = parseInt(column.querySelector('.count').textContent) || 0;
+    const countF = parseInt(column.querySelector('.count-f').textContent) || 0;
+    const countM = count - countF;
+    
+    totalStudents += count;
+    totalFemales += countF;
+    classSizes.push(count);
+    
+    classesData.push({
+      classe,
+      total: count,
+      females: countF,
+      males: countM,
+      ratioF: count > 0 ? (countF / count * 100) : 0
+    });
+  });
+  
+  // 1. Total élèves
+  const totalEl = document.getElementById('totalStudentsMetric');
+  if (totalEl) totalEl.textContent = totalStudents;
+  
+  // 2. Déséquilibre F/M global (écart moyen par rapport à 50%)
+  const globalRatioF = totalStudents > 0 ? (totalFemales / totalStudents * 100) : 50;
+  const globalImbalance = Math.abs(50 - globalRatioF);
+  
+  const genderEl = document.getElementById('genderBalanceMetric');
+  if (genderEl) {
+    genderEl.textContent = `${Math.round(globalRatioF)}% F`;
+    genderEl.style.color = globalImbalance > 10 ? '#ef4444' : 
+                           globalImbalance > 5 ? '#f59e0b' : '#10b981';
+  }
+  
+  // 3. Taille moyenne
+  const avgClassSize = classSizes.length > 0 ? totalStudents / classSizes.length : 0;
+  const avgEl = document.getElementById('avgClassSizeMetric');
+  if (avgEl) avgEl.textContent = Math.round(avgClassSize);
+  
+  // 4. Nombre de problèmes détectés
+  let problemCount = 0;
+  
+  // Déséquilibres F/M par classe
+  classesData.forEach(c => {
+    if (Math.abs(50 - c.ratioF) > 15) problemCount++;
+  });
+  
+  // Écarts de taille
+  const minSize = Math.min(...classSizes);
+  const maxSize = Math.max(...classSizes);
+  if (maxSize - minSize > 3) problemCount++;
+  
+  // Quotas (simpliste pour l'instant)
+  const conformityEl = document.getElementById('conformityScoreMetric');
+  if (conformityEl) {
+    if (problemCount === 0) {
+      conformityEl.textContent = '✅ OK';
+      conformityEl.style.color = '#10b981';
+    } else {
+      conformityEl.textContent = `⚠️ ${problemCount}`;
+      conformityEl.style.color = '#ef4444';
+    }
+  }
+}
+
+function updateLV2Details() {
+  if (!window.chartLV2Details) return;
+  
+  const dataByClass = {};
+  const lv2Types = new Set();
+  
+  // Collecter les données
+  document.querySelectorAll('.class-column').forEach(column => {
+    const classe = column.querySelector('.classe-name').textContent;
+    dataByClass[classe] = {};
+    
+    const cards = Array.from(column.querySelectorAll('.student-card'));
+    cards.forEach(card => {
+      const eleve = STATE.students[card.dataset.id];
+      if (eleve && eleve.lv2) {
+        lv2Types.add(eleve.lv2);
+        dataByClass[classe][eleve.lv2] = (dataByClass[classe][eleve.lv2] || 0) + 1;
+      }
+    });
+  });
+  
+  const classes = Object.keys(dataByClass).sort();
+  const lv2Array = Array.from(lv2Types).sort();
+  
+  // Préparer les datasets
+  const colors = {
+    'ESP': '#dc2626',
+    'ITA': '#059669', 
+    'ALL': '#2563eb',
+    'LATIN': '#7c3aed',
+    'GRECO': '#d97706'
+  };
+  
+  const datasets = lv2Array.map(lv2 => ({
+    label: lv2,
+    data: classes.map(classe => dataByClass[classe][lv2] || 0),
+    backgroundColor: colors[lv2] || '#6b7280'
+  }));
+  
+  window.chartLV2Details.data.labels = classes;
+  window.chartLV2Details.data.datasets = datasets;
+  window.chartLV2Details.update();
+}
+
+function updateConformityGrid() {
+  const grid = document.getElementById('conformityGrid');
+  if (!grid) return;
+  
+  // TABLEAU DE BORD VISUEL SIMPLE
+  let html = '<div class="space-y-3">';
+  
+  // Pour chaque classe
+  document.querySelectorAll('.class-column').forEach(column => {
+    const classe = column.querySelector('.classe-name').textContent;
+    const count = parseInt(column.querySelector('.count').textContent) || 0;
+    const countF = parseInt(column.querySelector('.count-f').textContent) || 0;
+    const countM = count - countF;
+    const ratioF = count > 0 ? Math.round(countF / count * 100) : 0;
+    
+    // Calculer le statut
+    let status = 'good';
+    let alerts = [];
+    
+    // Vérifier équilibre F/M
+    if (Math.abs(50 - ratioF) > 20) {
+      status = 'bad';
+      alerts.push(`${ratioF}% filles`);
+    } else if (Math.abs(50 - ratioF) > 10) {
+      status = 'warning';
+      alerts.push(`${ratioF}% filles`);
+    }
+    
+    // Vérifier taille
+    if (count < 26 || count > 30) {
+      status = status === 'bad' ? 'bad' : 'warning';
+      alerts.push(`${count} élèves`);
+    }
+    
+    // Couleur selon statut
+    const bgColor = status === 'good' ? 'bg-green-100 border-green-400' :
+                    status === 'warning' ? 'bg-yellow-100 border-yellow-400' :
+                    'bg-red-100 border-red-400';
+    
+    const icon = status === 'good' ? '✅' :
+                 status === 'warning' ? '⚡' : '🔴';
+    
+    html += `
+      <div class="flex items-center justify-between p-3 rounded border-2 ${bgColor}">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl">${icon}</span>
+          <div>
+            <span class="font-bold">${classe}</span>
+            <span class="text-sm text-gray-600 ml-2">${countF}F / ${countM}M</span>
+          </div>
+        </div>
+        <div class="text-sm text-right">
+          ${alerts.join(' • ')}
+        </div>
+      </div>
+    `;
+  });
+  
+  html += '</div>';
+  grid.innerHTML = html;
+}
+
+function updateBalanceIndicators() {
+  const container = document.getElementById('balanceIndicators');
+  if (!container) return;
+  
+  // SUGGESTIONS D'ACTIONS CONCRÈTES
+  const suggestions = [];
+  
+  // Analyser les problèmes
+  const classesData = [];
+  document.querySelectorAll('.class-column').forEach(column => {
+    const classe = column.querySelector('.classe-name').textContent;
+    const count = parseInt(column.querySelector('.count').textContent) || 0;
+    const countF = parseInt(column.querySelector('.count-f').textContent) || 0;
+    const ratioF = count > 0 ? (countF / count * 100) : 0;
+    
+    classesData.push({
+      classe,
+      total: count,
+      females: countF,
+      males: count - countF,
+      ratioF,
+      imbalance: Math.abs(50 - ratioF)
+    });
+  });
+  
+  // Trier par déséquilibre
+  classesData.sort((a, b) => b.imbalance - a.imbalance);
+  
+  // Suggestion 1 : Équilibrer F/M
+  if (classesData[0].imbalance > 15) {
+    const worst = classesData[0];
+    const needMore = worst.ratioF < 50 ? 'filles' : 'garçons';
+    suggestions.push({
+      icon: '🔄',
+      text: `${worst.classe} a trop peu de ${needMore} (${Math.round(worst.ratioF)}% filles)`,
+      action: `Utilisez le mode Swap pour échanger`
+    });
+  }
+  
+  // Suggestion 2 : Équilibrer les tailles
+  const sizes = classesData.map(c => c.total);
+  const minSize = Math.min(...sizes);
+  const maxSize = Math.max(...sizes);
+  
+  if (maxSize - minSize > 3) {
+    const smallest = classesData.find(c => c.total === minSize);
+    const largest = classesData.find(c => c.total === maxSize);
+    suggestions.push({
+      icon: '📊',
+      text: `Écart de ${maxSize - minSize} élèves entre classes`,
+      action: `Déplacez des élèves de ${largest.classe} vers ${smallest.classe}`
+    });
+  }
+  
+  // Afficher
+  if (suggestions.length === 0) {
+    container.innerHTML = `
+      <div class="bg-green-50 border-2 border-green-300 rounded p-4 text-center">
+        <span class="text-2xl">🎉</span>
+        <p class="font-semibold text-green-700 mt-2">Répartition équilibrée !</p>
+      </div>
+    `;
+  } else {
+    container.innerHTML = suggestions.map(s => `
+      <div class="bg-blue-50 border-l-4 border-blue-400 p-3 mb-3 rounded">
+        <div class="flex items-start gap-3">
+          <span class="text-2xl">${s.icon}</span>
+          <div class="flex-1">
+            <p class="font-semibold">${s.text}</p>
+            <p class="text-sm text-gray-600 mt-1">${s.action}</p>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+// ========== DÉMARRAGE ==========
+document.addEventListener('DOMContentLoaded', init);
+
+function toggleSimpleView() {
+  STATE.simpleView = !STATE.simpleView;
+  
+  // ⚡ LIGNE MANQUANTE - AJOUTER ICI ! ⚡
+  document.body.classList.toggle('simple-view');
+  
+  const btn = document.getElementById('btnSimpleView');
+  btn.innerHTML = STATE.simpleView ? 
+    '<i class="fas fa-th-large"></i> Vue complète' : 
+    '<i class="fas fa-th-list"></i> Vue simple';
+  
+  // Recréer toutes les cartes
+  document.querySelectorAll('.droppable-zone').forEach(zone => {
+    const ids = Array.from(zone.querySelectorAll('.student-card'))
+      .map(c => c.dataset.id);
+    zone.innerHTML = '';
+    ids.forEach(id => {
+      const card = createStudentCard(STATE.students[id]);
+      if (card) zone.appendChild(card);
+    });
+  });
+}
+</script>
+</body>
+</html>
